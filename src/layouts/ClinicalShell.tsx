@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { GlobalSafetyBanner } from '../components/GlobalSafetyBanner';
 import { GrandJudgeDemoModal } from '../components/GrandJudgeDemoModal';
+import { GlobalSearchDialog } from '../components/GlobalSearchDialog';
+import { NotificationCenter } from '../components/NotificationCenter';
+import { JudgeScorecardModal } from '../components/JudgeScorecardModal';
 import { useNetworkStore } from '../stores/networkStore';
 import { useUIStore, ClinicalRole } from '../stores/uiStore';
 import { useAlertStore } from '../stores/alertStore';
@@ -29,7 +32,9 @@ import {
   X,
   ShieldAlert,
   ChevronRight,
-  UserCheck
+  UserCheck,
+  Search,
+  Award
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { cn } from '../lib/utils';
@@ -43,8 +48,22 @@ export const ClinicalShell: React.FC = () => {
   const { resetToDemoDefaults } = usePatientStore();
 
   const [isGrandDemoOpen, setIsGrandDemoOpen] = useState(false);
+  const [isScorecardOpen, setIsScorecardOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+
+  // Global Ctrl+K / Cmd+K search listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const alertCounts = getActiveAlertCount();
   const isLandingOrLogin = location.pathname === '/' || location.pathname === '/login';
@@ -125,9 +144,22 @@ export const ClinicalShell: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Controls: GRAND DEMO, Network, Role, Notifications, Profile, Reset */}
+              {/* Right Controls: Search, GRAND DEMO, Scorecard, Network, Role, Notifications, Profile, Reset */}
               <div className="flex items-center gap-2">
                 
+                {/* Global Search Trigger (Ctrl+K) */}
+                <button
+                  onClick={() => setIsSearchOpen(true)}
+                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 text-xs font-mono transition-colors"
+                  title="Search patients, alerts, tasks (Ctrl+K)"
+                >
+                  <Search className="w-3.5 h-3.5 text-teal-400" />
+                  <span className="hidden md:inline">Search</span>
+                  <kbd className="hidden md:inline-block px-1.5 py-0.2 rounded bg-slate-800 text-[10px] text-slate-400 border border-slate-700 font-mono">
+                    Ctrl K
+                  </kbd>
+                </button>
+
                 {/* Grand Judge Demo Button */}
                 <button
                   onClick={() => setIsGrandDemoOpen(true)}
@@ -138,90 +170,32 @@ export const ClinicalShell: React.FC = () => {
                   <span>GRAND DEMO</span>
                 </button>
 
-                {/* Notifications Bell with Popover */}
-                <div className="relative">
-                  <button
-                    onClick={() => setNotificationsOpen(!notificationsOpen)}
-                    className={cn(
-                      'flex items-center gap-1 px-2 py-1 rounded border text-xs font-mono transition-colors',
-                      alertCounts.total > 0
-                        ? 'bg-rose-950/40 border-rose-500/50 text-rose-300 hover:bg-rose-900/40'
-                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
-                    )}
-                    title="Active Clinical Alerts"
-                  >
-                    <Bell className={cn('w-3.5 h-3.5', alertCounts.total > 0 && 'text-rose-400 animate-pulse')} />
-                    {alertCounts.total > 0 && (
-                      <span className="font-bold">{alertCounts.total}</span>
-                    )}
-                  </button>
+                {/* Judge Scorecard Modal Button */}
+                <button
+                  onClick={() => setIsScorecardOpen(true)}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 hover:bg-amber-500/25 transition-all text-xs font-mono font-bold shadow-md shadow-amber-950/40"
+                  title="Official Hackathon Evaluation Scorecard (Section 86)"
+                >
+                  <Award className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden sm:inline">SCORECARD</span>
+                </button>
 
-                  {/* Notifications Popover Dropdown */}
-                  {notificationsOpen && (
-                    <div className="absolute right-0 mt-2 w-80 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl p-3 z-50 animate-in fade-in space-y-2.5">
-                      <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                        <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-slate-200">
-                          <Bell className="w-3.5 h-3.5 text-teal-400" />
-                          <span>ACTIVE ALERTS ({alerts.filter(a => !a.resolved).length})</span>
-                        </div>
-                        <button
-                          onClick={() => setNotificationsOpen(false)}
-                          className="text-[10px] text-slate-500 hover:text-slate-300 font-mono"
-                        >
-                          CLOSE
-                        </button>
-                      </div>
-
-                      <div className="max-h-60 overflow-y-auto space-y-1.5 text-xs">
-                        {alerts.filter(a => !a.resolved).length === 0 ? (
-                          <div className="text-center py-4 text-slate-500 text-xs font-mono">
-                            No unacknowledged alerts
-                          </div>
-                        ) : (
-                          alerts.filter(a => !a.resolved).map(alert => (
-                            <div
-                              key={alert.id}
-                              className={cn(
-                                'p-2 rounded-lg border flex flex-col gap-1',
-                                alert.tier === 'RED'
-                                  ? 'bg-rose-950/20 border-rose-500/40 text-rose-200'
-                                  : 'bg-amber-950/20 border-amber-500/40 text-amber-200'
-                              )}
-                            >
-                              <div className="flex items-center justify-between font-mono text-[11px]">
-                                <span className="font-bold">{alert.patientId}</span>
-                                <span className="text-[10px] text-slate-400">T+{alert.minutesPostpartum}m</span>
-                              </div>
-                              <div className="text-xs font-semibold text-slate-100">{alert.title}</div>
-                              <div className="flex items-center justify-between pt-1">
-                                <span className="text-[10px] text-slate-400 font-mono">Rule: {alert.clinicalRule}</span>
-                                <button
-                                  onClick={() => {
-                                    acknowledgeAlert(alert.id, clinicianName);
-                                    setNotificationsOpen(false);
-                                  }}
-                                  className="text-[10px] font-mono px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 hover:bg-teal-500/30"
-                                >
-                                  {alert.acknowledged ? 'Acknowledged ✓' : 'Acknowledge'}
-                                </button>
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
-
-                      <div className="pt-1.5 border-t border-slate-800 text-center">
-                        <NavLink
-                          to="/command-center"
-                          onClick={() => setNotificationsOpen(false)}
-                          className="text-[11px] font-mono text-teal-400 hover:underline block"
-                        >
-                          View All in Command Center →
-                        </NavLink>
-                      </div>
-                    </div>
+                {/* Notifications Bell (Section 68 Notification Center) */}
+                <button
+                  onClick={() => setNotificationsOpen(true)}
+                  className={cn(
+                    'flex items-center gap-1 px-2 py-1 rounded border text-xs font-mono transition-colors',
+                    alertCounts.total > 0
+                      ? 'bg-rose-950/40 border-rose-500/50 text-rose-300 hover:bg-rose-900/40'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
                   )}
-                </div>
+                  title="Active Clinical Alerts & Notifications (5 Categories)"
+                >
+                  <Bell className={cn('w-3.5 h-3.5', alertCounts.total > 0 && 'text-rose-400 animate-pulse')} />
+                  {alertCounts.total > 0 && (
+                    <span className="font-bold">{alertCounts.total}</span>
+                  )}
+                </button>
 
                 {/* Network / Local Engine Ready Pill */}
                 <button
@@ -247,17 +221,21 @@ export const ClinicalShell: React.FC = () => {
                   )}
                 </button>
 
-                {/* Current Mode / Role Switcher */}
+                {/* Current Mode / Role Switcher (Section 16 Roles) */}
                 <div className="hidden md:flex items-center bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs">
                   <select
                     value={activeRole}
                     onChange={handleRoleChange}
                     className="bg-transparent text-[11px] text-slate-300 font-medium focus:outline-none cursor-pointer"
                   >
-                    <option value="STAFF_MIDWIFE" className="bg-slate-900 text-slate-200">Staff Midwife</option>
-                    <option value="TRIAGE_LEAD" className="bg-slate-900 text-slate-200">Triage Lead</option>
-                    <option value="OBSTETRICIAN" className="bg-slate-900 text-slate-200">Obstetrician</option>
-                    <option value="QUALITY_AUDITOR" className="bg-slate-900 text-slate-200">Quality Auditor</option>
+                    <option value="CLINICAL_OBSERVER" className="bg-slate-900 text-slate-200">Clinical Observer</option>
+                    <option value="CLINICAL_REVIEWER" className="bg-slate-900 text-slate-200">Clinical Reviewer</option>
+                    <option value="REFERRAL_COORDINATOR" className="bg-slate-900 text-slate-200">Referral Coordinator</option>
+                    <option value="QUALITY_SAFETY" className="bg-slate-900 text-slate-200">Quality & Safety</option>
+                    {activeRole === 'STAFF_MIDWIFE' && <option value="STAFF_MIDWIFE" className="bg-slate-900 text-slate-200">Staff Midwife</option>}
+                    {activeRole === 'TRIAGE_LEAD' && <option value="TRIAGE_LEAD" className="bg-slate-900 text-slate-200">Triage Lead</option>}
+                    {activeRole === 'OBSTETRICIAN' && <option value="OBSTETRICIAN" className="bg-slate-900 text-slate-200">Obstetrician</option>}
+                    {activeRole === 'QUALITY_AUDITOR' && <option value="QUALITY_AUDITOR" className="bg-slate-900 text-slate-200">Quality Auditor</option>}
                   </select>
                 </div>
 
@@ -433,6 +411,24 @@ export const ClinicalShell: React.FC = () => {
       <GrandJudgeDemoModal
         isOpen={isGrandDemoOpen}
         onClose={() => setIsGrandDemoOpen(false)}
+      />
+
+      {/* Global Search Dialog (Ctrl+K) */}
+      <GlobalSearchDialog
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+      />
+
+      {/* Section 68 Notification Center */}
+      <NotificationCenter
+        isOpen={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+      />
+
+      {/* Section 86 National Hackathon Judge Scorecard Modal */}
+      <JudgeScorecardModal
+        isOpen={isScorecardOpen}
+        onClose={() => setIsScorecardOpen(false)}
       />
 
     </div>

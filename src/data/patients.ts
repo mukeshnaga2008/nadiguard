@@ -28,9 +28,9 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
     primaryMidwife: 'Sister S. Rao, RM',
     assignedObstetrician: 'Dr. Anita Mehta, MD (Obs)',
     baseline: {
-      bookingSBP: 110,
-      bookingDBP: 70,
-      bookingHR: 74,
+      bookingSBP: 116,
+      bookingDBP: 74,
+      bookingHR: 78,
       gestationalWeeks: 39,
       hemoglobinGdl: 11.8
     },
@@ -41,18 +41,18 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         timestamp: '14:15',
         minutesPostpartum: 0,
         vitals: {
-          systolicBP: 114,
-          diastolicBP: 72,
-          heartRate: 76,
+          systolicBP: 116,
+          diastolicBP: 74,
+          heartRate: 78,
           respiratoryRate: 16,
           oxygenSaturation: 99,
           temperature: 36.8,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 120,
+          measuredLossMl: 80,
           collectionMethod: 'CALIBRATED_DRAPE',
-          cumulativeLossMl: 120,
+          cumulativeLossMl: 80,
           lossRateMlMin: 0,
           uterineTone: 'FIRM_CONTRACTED',
           activeBleeding: false
@@ -63,7 +63,7 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         verificationState: 'VERIFIED',
         derivedShockIndex: 0.67,
         derivedPulsePressure: 42,
-        derivedMAP: 86.0
+        derivedMAP: 88.0
       },
       {
         id: 'obs-024-2',
@@ -71,19 +71,19 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         timestamp: '14:30',
         minutesPostpartum: 15,
         vitals: {
-          systolicBP: 108,
+          systolicBP: 111,
           diastolicBP: 74,
-          heartRate: 88,
+          heartRate: 89,
           respiratoryRate: 18,
           oxygenSaturation: 98,
           temperature: 36.9,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 160,
+          measuredLossMl: 110,
           collectionMethod: 'CALIBRATED_DRAPE',
-          cumulativeLossMl: 280,
-          lossRateMlMin: 10.7,
+          cumulativeLossMl: 190,
+          lossRateMlMin: 7.3,
           uterineTone: 'BOGGY_RELAXED',
           activeBleeding: true
         },
@@ -91,9 +91,9 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         recordedBy: 'Sister S. Rao',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 0.81,
-        derivedPulsePressure: 34,
-        derivedMAP: 85.3
+        derivedShockIndex: 0.80,
+        derivedPulsePressure: 37,
+        derivedMAP: 86.3
       },
       {
         id: 'obs-024-3',
@@ -101,19 +101,19 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         timestamp: '14:45',
         minutesPostpartum: 30,
         vitals: {
-          systolicBP: 102,
-          diastolicBP: 76,
-          heartRate: 102,
+          systolicBP: 105,
+          diastolicBP: 72,
+          heartRate: 99,
           respiratoryRate: 20,
           oxygenSaturation: 98,
           temperature: 36.7,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 180,
+          measuredLossMl: 120,
           collectionMethod: 'CALIBRATED_DRAPE',
-          cumulativeLossMl: 460,
-          lossRateMlMin: 12.0,
+          cumulativeLossMl: 310,
+          lossRateMlMin: 8.0,
           uterineTone: 'BOGGY_RELAXED',
           activeBleeding: true
         },
@@ -121,9 +121,9 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         recordedBy: 'Sister S. Rao',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 1.00,
-        derivedPulsePressure: 26,
-        derivedMAP: 84.7
+        derivedShockIndex: 0.94,
+        derivedPulsePressure: 33,
+        derivedMAP: 83.0
       },
       {
         id: 'obs-024-4',
@@ -131,19 +131,19 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         timestamp: '15:00',
         minutesPostpartum: 45,
         vitals: {
-          systolicBP: 94,
-          diastolicBP: 72,
-          heartRate: 118,
+          systolicBP: 99,
+          diastolicBP: 70,
+          heartRate: 109,
           respiratoryRate: 22,
           oxygenSaturation: 97,
           temperature: 36.5,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 220,
+          measuredLossMl: 120,
           collectionMethod: 'CALIBRATED_DRAPE',
-          cumulativeLossMl: 680,
-          lossRateMlMin: 14.7,
+          cumulativeLossMl: 430,
+          lossRateMlMin: 8.0,
           uterineTone: 'ATONIC',
           activeBleeding: true
         },
@@ -151,9 +151,9 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         recordedBy: 'Sister S. Rao',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 1.25,
-        derivedPulsePressure: 22,
-        derivedMAP: 79.3
+        derivedShockIndex: 1.10,
+        derivedPulsePressure: 29,
+        derivedMAP: 79.7
       }
     ],
     activeAlerts: [
@@ -249,9 +249,9 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
     primaryMidwife: 'Nurse R. Joseph, RN',
     assignedObstetrician: 'Dr. Anita Mehta, MD (Obs)',
     baseline: {
-      bookingSBP: 118,
+      bookingSBP: 116,
       bookingDBP: 74,
-      bookingHR: 72,
+      bookingHR: 78,
       gestationalWeeks: 38,
       hemoglobinGdl: 12.2
     },
@@ -262,18 +262,18 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         timestamp: '13:00',
         minutesPostpartum: 0,
         vitals: {
-          systolicBP: 118,
+          systolicBP: 116,
           diastolicBP: 74,
-          heartRate: 74,
+          heartRate: 78,
           respiratoryRate: 16,
           oxygenSaturation: 99,
           temperature: 36.6,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 350,
-          collectionMethod: 'GRAVIMETRIC_SCALE',
-          cumulativeLossMl: 350,
+          measuredLossMl: 80,
+          collectionMethod: 'CALIBRATED_DRAPE',
+          cumulativeLossMl: 80,
           lossRateMlMin: 0,
           uterineTone: 'FIRM_CONTRACTED',
           activeBleeding: false
@@ -282,29 +282,29 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         recordedBy: 'Nurse R. Joseph',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 0.63,
-        derivedPulsePressure: 44,
-        derivedMAP: 88.7
+        derivedShockIndex: 0.67,
+        derivedPulsePressure: 42,
+        derivedMAP: 88.0
       },
       {
         id: 'obs-027-2',
         patientId: 'NG-027',
-        timestamp: '13:30',
-        minutesPostpartum: 30,
+        timestamp: '13:15',
+        minutesPostpartum: 15,
         vitals: {
           systolicBP: 116,
-          diastolicBP: 72,
-          heartRate: 72,
+          diastolicBP: 74,
+          heartRate: 80,
           respiratoryRate: 16,
           oxygenSaturation: 99,
           temperature: 36.7,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 30,
-          collectionMethod: 'GRAVIMETRIC_SCALE',
-          cumulativeLossMl: 380,
-          lossRateMlMin: 1.0,
+          measuredLossMl: 40,
+          collectionMethod: 'CALIBRATED_DRAPE',
+          cumulativeLossMl: 120,
+          lossRateMlMin: 2.7,
           uterineTone: 'FIRM_CONTRACTED',
           activeBleeding: false
         },
@@ -312,29 +312,29 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         recordedBy: 'Nurse R. Joseph',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 0.62,
-        derivedPulsePressure: 44,
-        derivedMAP: 86.7
+        derivedShockIndex: 0.69,
+        derivedPulsePressure: 42,
+        derivedMAP: 88.0
       },
       {
         id: 'obs-027-3',
         patientId: 'NG-027',
-        timestamp: '14:00',
-        minutesPostpartum: 60,
+        timestamp: '13:30',
+        minutesPostpartum: 30,
         vitals: {
-          systolicBP: 120,
+          systolicBP: 118,
           diastolicBP: 76,
-          heartRate: 70,
+          heartRate: 79,
           respiratoryRate: 16,
           oxygenSaturation: 99,
           temperature: 36.8,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 20,
-          collectionMethod: 'GRAVIMETRIC_SCALE',
-          cumulativeLossMl: 400,
-          lossRateMlMin: 0.6,
+          measuredLossMl: 25,
+          collectionMethod: 'CALIBRATED_DRAPE',
+          cumulativeLossMl: 145,
+          lossRateMlMin: 1.7,
           uterineTone: 'FIRM_CONTRACTED',
           activeBleeding: false
         },
@@ -342,29 +342,29 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         recordedBy: 'Nurse R. Joseph',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 0.58,
-        derivedPulsePressure: 44,
-        derivedMAP: 90.7
+        derivedShockIndex: 0.67,
+        derivedPulsePressure: 42,
+        derivedMAP: 90.0
       },
       {
         id: 'obs-027-4',
         patientId: 'NG-027',
-        timestamp: '15:00',
-        minutesPostpartum: 120,
+        timestamp: '13:45',
+        minutesPostpartum: 45,
         vitals: {
           systolicBP: 118,
-          diastolicBP: 74,
-          heartRate: 68,
+          diastolicBP: 76,
+          heartRate: 78,
           respiratoryRate: 16,
           oxygenSaturation: 99,
           temperature: 36.8,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 20,
-          collectionMethod: 'GRAVIMETRIC_SCALE',
-          cumulativeLossMl: 420,
-          lossRateMlMin: 0.3,
+          measuredLossMl: 10,
+          collectionMethod: 'CALIBRATED_DRAPE',
+          cumulativeLossMl: 155,
+          lossRateMlMin: 0.7,
           uterineTone: 'FIRM_CONTRACTED',
           activeBleeding: false
         },
@@ -372,9 +372,9 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         recordedBy: 'Nurse R. Joseph',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 0.58,
-        derivedPulsePressure: 44,
-        derivedMAP: 88.7
+        derivedShockIndex: 0.66,
+        derivedPulsePressure: 42,
+        derivedMAP: 90.0
       }
     ],
     activeAlerts: [],
@@ -414,7 +414,7 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
 
   // ==========================================
   // PATIENT 3: NG-031 (Response-Delay Trajectory)
-  // Severe Postpartum Preeclampsia / Hypertensive Crisis with delayed protocol response
+  // Matching worsening trajectory as NG-024 with delayed response & compounding Escalation Debt
   // ==========================================
   {
     id: 'NG-031',
@@ -423,18 +423,18 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
     gravida: 1,
     para: 0,
     deliveryTimestamp: '14:00',
-    deliveryType: 'EMERGENCY_CESAREAN',
-    deliverySummary: 'Emergency LSCS indicated for non-reassuring fetal heart sounds and maternal gestational hypertension. Clear amniotic fluid.',
+    deliveryType: 'SPONTANEOUS_VAGINAL',
+    deliverySummary: 'Spontaneous vaginal delivery with occult lochial acceleration and unmanaged bedside delay. Uterus relaxed.',
     bedNumber: 'HDU-01',
     wardUnit: 'High Dependency Obstetric Unit',
     primaryMidwife: 'Nurse K. Patel, RN',
     assignedObstetrician: 'Dr. Suresh Nair, MS (Obs)',
     baseline: {
-      bookingSBP: 130,
-      bookingDBP: 84,
+      bookingSBP: 116,
+      bookingDBP: 74,
       bookingHR: 78,
-      gestationalWeeks: 37,
-      hemoglobinGdl: 10.9
+      gestationalWeeks: 38,
+      hemoglobinGdl: 11.2
     },
     observations: [
       {
@@ -443,133 +443,149 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         timestamp: '14:00',
         minutesPostpartum: 0,
         vitals: {
-          systolicBP: 148,
-          diastolicBP: 94,
-          heartRate: 84,
+          systolicBP: 116,
+          diastolicBP: 74,
+          heartRate: 78,
+          respiratoryRate: 16,
+          oxygenSaturation: 99,
+          temperature: 36.8,
+          consciousness: 'ALERT'
+        },
+        bloodLoss: {
+          measuredLossMl: 80,
+          collectionMethod: 'CALIBRATED_DRAPE',
+          cumulativeLossMl: 80,
+          lossRateMlMin: 0,
+          uterineTone: 'FIRM_CONTRACTED',
+          activeBleeding: false
+        },
+        symptoms: [],
+        recordedBy: 'Nurse K. Patel',
+        recordedByRole: 'STAFF_MIDWIFE',
+        verificationState: 'VERIFIED',
+        derivedShockIndex: 0.67,
+        derivedPulsePressure: 42,
+        derivedMAP: 88.0
+      },
+      {
+        id: 'obs-031-2',
+        patientId: 'NG-031',
+        timestamp: '14:15',
+        minutesPostpartum: 15,
+        vitals: {
+          systolicBP: 111,
+          diastolicBP: 72,
+          heartRate: 89,
           respiratoryRate: 18,
           oxygenSaturation: 98,
           temperature: 36.9,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 400,
+          measuredLossMl: 110,
           collectionMethod: 'CALIBRATED_DRAPE',
-          cumulativeLossMl: 400,
-          lossRateMlMin: 0,
-          uterineTone: 'FIRM_CONTRACTED',
-          activeBleeding: false
+          cumulativeLossMl: 190,
+          lossRateMlMin: 7.3,
+          uterineTone: 'BOGGY_RELAXED',
+          activeBleeding: true
         },
-        symptoms: ['MILD_HEADACHE' as any],
+        symptoms: ['PALLOR'],
         recordedBy: 'Nurse K. Patel',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 0.57,
-        derivedPulsePressure: 54,
-        derivedMAP: 112.0
-      },
-      {
-        id: 'obs-031-2',
-        patientId: 'NG-031',
-        timestamp: '14:20',
-        minutesPostpartum: 20,
-        vitals: {
-          systolicBP: 158,
-          diastolicBP: 102,
-          heartRate: 88,
-          respiratoryRate: 18,
-          oxygenSaturation: 98,
-          temperature: 37.0,
-          consciousness: 'ALERT'
-        },
-        bloodLoss: {
-          measuredLossMl: 50,
-          collectionMethod: 'CALIBRATED_DRAPE',
-          cumulativeLossMl: 450,
-          lossRateMlMin: 2.5,
-          uterineTone: 'FIRM_CONTRACTED',
-          activeBleeding: false
-        },
-        symptoms: ['SEVERE_HEADACHE'],
-        recordedBy: 'Nurse K. Patel',
-        recordedByRole: 'STAFF_MIDWIFE',
-        verificationState: 'VERIFIED',
-        derivedShockIndex: 0.56,
-        derivedPulsePressure: 56,
-        derivedMAP: 120.7
+        derivedShockIndex: 0.80,
+        derivedPulsePressure: 39,
+        derivedMAP: 85.0
       },
       {
         id: 'obs-031-3',
         patientId: 'NG-031',
-        timestamp: '14:40',
-        minutesPostpartum: 40,
+        timestamp: '14:30',
+        minutesPostpartum: 30,
         vitals: {
-          systolicBP: 168,
-          diastolicBP: 110,
-          heartRate: 96,
+          systolicBP: 105,
+          diastolicBP: 68,
+          heartRate: 99,
           respiratoryRate: 20,
           oxygenSaturation: 97,
-          temperature: 37.1,
+          temperature: 37.0,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 30,
+          measuredLossMl: 120,
           collectionMethod: 'CALIBRATED_DRAPE',
-          cumulativeLossMl: 480,
-          lossRateMlMin: 1.5,
-          uterineTone: 'FIRM_CONTRACTED',
-          activeBleeding: false
+          cumulativeLossMl: 310,
+          lossRateMlMin: 8.0,
+          uterineTone: 'BOGGY_RELAXED',
+          activeBleeding: true
         },
-        symptoms: ['SEVERE_HEADACHE', 'VISUAL_DISTURBANCE'],
+        symptoms: ['PALLOR', 'RESTLESSNESS'],
         recordedBy: 'Nurse K. Patel',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 0.57,
-        derivedPulsePressure: 58,
-        derivedMAP: 129.3
+        derivedShockIndex: 0.94,
+        derivedPulsePressure: 37,
+        derivedMAP: 80.3
       },
       {
         id: 'obs-031-4',
         patientId: 'NG-031',
-        timestamp: '15:00',
-        minutesPostpartum: 60,
+        timestamp: '14:45',
+        minutesPostpartum: 45,
         vitals: {
-          systolicBP: 174,
-          diastolicBP: 114,
-          heartRate: 102,
+          systolicBP: 99,
+          diastolicBP: 64,
+          heartRate: 109,
           respiratoryRate: 22,
           oxygenSaturation: 96,
-          temperature: 37.2,
+          temperature: 37.1,
           consciousness: 'ALERT'
         },
         bloodLoss: {
-          measuredLossMl: 20,
+          measuredLossMl: 120,
           collectionMethod: 'CALIBRATED_DRAPE',
-          cumulativeLossMl: 500,
-          lossRateMlMin: 1.0,
-          uterineTone: 'FIRM_CONTRACTED',
-          activeBleeding: false
+          cumulativeLossMl: 430,
+          lossRateMlMin: 8.0,
+          uterineTone: 'ATONIC',
+          activeBleeding: true
         },
-        symptoms: ['SEVERE_HEADACHE', 'VISUAL_DISTURBANCE', 'EPIGASTRIC_PAIN'],
+        symptoms: ['PALLOR', 'DIAPHORESIS', 'RESTLESSNESS'],
         recordedBy: 'Nurse K. Patel',
         recordedByRole: 'STAFF_MIDWIFE',
         verificationState: 'VERIFIED',
-        derivedShockIndex: 0.59,
-        derivedPulsePressure: 60,
-        derivedMAP: 134.0
+        derivedShockIndex: 1.10,
+        derivedPulsePressure: 35,
+        derivedMAP: 75.7
       }
     ],
     activeAlerts: [
       {
         id: 'alt-031-1',
         patientId: 'NG-031',
-        tier: 'RED',
-        title: 'CRITICAL: Severe Hypertensive Crisis & Imminent Eclampsia Signs',
-        summary: 'Blood pressure reached 168/110 mmHg with neurological visual blurring at 14:40. Magnesium Sulfate loading dose pending for 20 minutes.',
-        clinicalRule: 'SBP >= 160 or DBP >= 110 + Neurological symptoms',
-        triggeredAt: '14:40',
-        minutesPostpartum: 40,
-        acknowledged: false,
+        tier: 'AMBER',
+        title: 'Hemodynamic Divergence: Shock Index 0.94',
+        summary: 'Heart rate drifted to 99 bpm with SBP 105 mmHg at T+30m. Blood loss velocity accelerating.',
+        clinicalRule: 'SI >= 0.90 + QBL > 300 mL within 30 min',
+        triggeredAt: '14:30',
+        minutesPostpartum: 30,
+        acknowledged: true,
+        acknowledgedBy: 'Nurse K. Patel',
+        acknowledgedAt: '14:38',
         responseDeadlineMinutes: 10,
+        escalatedToSenior: false,
+        resolved: false
+      },
+      {
+        id: 'alt-031-2',
+        patientId: 'NG-031',
+        tier: 'RED',
+        title: 'CRITICAL: Occult Hemorrhage with Response Delay (SI 1.10)',
+        summary: 'Critical threshold breach at 14:45. Bedside reassessment is overdue. Escalation Debt compounded to 84 (Critical).',
+        clinicalRule: 'SI >= 1.10 + Loss > 400 mL + Overdue Response Protocol',
+        triggeredAt: '14:45',
+        minutesPostpartum: 45,
+        acknowledged: false,
+        responseDeadlineMinutes: 5,
         escalatedToSenior: true,
         resolved: false
       }
@@ -581,13 +597,24 @@ export const RAW_DEMO_PATIENTS: Patient[] = [
         eventType: 'ALERT_TRIGGERED',
         actor: 'NadiGuard Real-Time Monitor',
         actorRole: 'AUTOMATED_ALGORITHM',
-        timestamp: '14:40',
-        minutesPostpartum: 40,
+        timestamp: '14:30',
+        minutesPostpartum: 30,
         minutesElapsedFromTrigger: 0,
-        clinicalNote: 'RED Alert: Hypertensive crisis threshold breach.'
+        clinicalNote: 'AMBER Alert: Hemodynamic divergence detected.'
+      },
+      {
+        id: 'resp-031-2',
+        patientId: 'NG-031',
+        eventType: 'ALERT_TRIGGERED',
+        actor: 'NadiGuard Real-Time Monitor',
+        actorRole: 'AUTOMATED_ALGORITHM',
+        timestamp: '14:45',
+        minutesPostpartum: 45,
+        minutesElapsedFromTrigger: 0,
+        clinicalNote: 'RED Alert: Critical decompensation. Response overdue timer active.'
       }
     ],
-    protocolTasks: PROTOCOL_PREECLAMPSIA,
+    protocolTasks: PROTOCOL_PPH_STAGE1,
     trajectory: {} as any,
     riskAssessment: {} as any,
     dataConfidence: {} as any,
@@ -750,7 +777,7 @@ export function getInitialDemoCohort(): Patient[] {
     let currentPostpartumMinutes = 45;
     if (rawPatient.id === 'NG-024') currentPostpartumMinutes = 45;
     if (rawPatient.id === 'NG-027') currentPostpartumMinutes = 120;
-    if (rawPatient.id === 'NG-031') currentPostpartumMinutes = 60;
+    if (rawPatient.id === 'NG-031') currentPostpartumMinutes = 61;
     if (rawPatient.id === 'NG-038') currentPostpartumMinutes = 95;
 
     const pipelineResult = runClinicalPipeline(rawPatient, currentPostpartumMinutes);

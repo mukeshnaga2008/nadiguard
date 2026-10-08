@@ -96,7 +96,15 @@ export interface Trajectory {
   confidenceBandUpper: number;
 }
 
-export type RiskTier = 'NORMAL' | 'EVALUATING' | 'ESCALATE_AMBER' | 'CRITICAL_RED';
+export type RiskTier = 
+  | 'GREEN' 
+  | 'AMBER' 
+  | 'RED' 
+  | 'UNCERTAIN'
+  | 'NORMAL' 
+  | 'EVALUATING' 
+  | 'ESCALATE_AMBER' 
+  | 'CRITICAL_RED';
 
 export interface ExplainabilityFactor {
   id: string;

@@ -25,36 +25,51 @@ export function formatMinutesPostpartum(minutes: number): string {
   return `T+${hours}h ${remainingMins > 0 ? `${remainingMins}m` : ''} postpartum`;
 }
 
-export function getRiskTierBadge(tier: RiskTier): { label: string; bg: string; text: string; border: string } {
+export function getRiskTierBadge(tier: RiskTier): { label: string; bg: string; text: string; border: string; explanation: string } {
   switch (tier) {
+    case 'RED':
     case 'CRITICAL_RED':
       return {
-        label: 'CRITICAL ESCALATION',
+        label: 'RED',
         bg: 'bg-rose-950/60',
         text: 'text-rose-300',
-        border: 'border-rose-500/50'
+        border: 'border-rose-500/50',
+        explanation: 'Urgent clinical review recommended'
       };
+    case 'AMBER':
     case 'ESCALATE_AMBER':
       return {
-        label: 'ESCALATING CAUTION',
+        label: 'AMBER',
         bg: 'bg-amber-950/60',
         text: 'text-amber-300',
-        border: 'border-amber-500/50'
+        border: 'border-amber-500/50',
+        explanation: 'Reassessment recommended'
+      };
+    case 'UNCERTAIN':
+      return {
+        label: 'UNCERTAIN',
+        bg: 'bg-purple-950/60',
+        text: 'text-purple-300',
+        border: 'border-purple-500/50',
+        explanation: 'Insufficient current data for safe trend estimation'
       };
     case 'EVALUATING':
       return {
-        label: 'ACTIVE EVALUATION',
+        label: 'EVALUATING',
         bg: 'bg-sky-950/60',
         text: 'text-sky-300',
-        border: 'border-sky-500/50'
+        border: 'border-sky-500/50',
+        explanation: 'Active bedside assessment in progress'
       };
+    case 'GREEN':
     case 'NORMAL':
     default:
       return {
-        label: 'PHYSIOLOGIC STABLE',
+        label: 'GREEN',
         bg: 'bg-emerald-950/60',
         text: 'text-emerald-300',
-        border: 'border-emerald-500/50'
+        border: 'border-emerald-500/50',
+        explanation: 'Stable pattern'
       };
   }
 }

@@ -190,13 +190,16 @@ export function calculateRiskAssessment(
   let tier: RiskTier = 'NORMAL';
   let reassessmentWindowMinutes = 30;
 
-  if (compositeScore >= 60 || si >= 1.1 || meows.hasRedTrigger) {
+  if (confidence.verificationStatus === 'UNCERTAIN') {
+    tier = 'UNCERTAIN';
+    reassessmentWindowMinutes = 15;
+  } else if (compositeScore >= 60 || si >= 1.1 || meows.hasRedTrigger) {
     tier = 'CRITICAL_RED';
     reassessmentWindowMinutes = 5;
   } else if (compositeScore >= 32 || si >= 0.88 || meows.score >= 2) {
     tier = 'ESCALATE_AMBER';
     reassessmentWindowMinutes = 15;
-  } else if (compositeScore >= 18 || confidence.verificationStatus === 'UNCERTAIN') {
+  } else if (compositeScore >= 18) {
     tier = 'EVALUATING';
     reassessmentWindowMinutes = 20;
   } else {
