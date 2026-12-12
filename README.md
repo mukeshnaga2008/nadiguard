@@ -75,3 +75,26 @@ nadiguard/
    npm run build
    npm run preview
    ```
+
+---
+
+## Limitations & Clinical Safety Notice
+
+- **Prototype Status:** NadiGuard AI is a guideline-configured **prototype decision-support tool**, not a clinically validated, regulatory-cleared, or autonomous diagnostic medical device.
+- **Simulated Patient Data:** Bundled ward trajectories (`src/data/`) are simulated scenarios for testing escalation-debt logic and UI workflows—not real clinical EHR records.
+- **In-Browser ML Sandbox:** The GBDT trajectory model is designed for methodological demonstration and leakage auditing; clinical thresholds remain deterministic.
+
+## Development Roadmap
+
+- [x] Deterministic PPH criteria engine, escalation-debt tracker, SBAR generator, offline PWA queue, and zero-leakage ML sandbox.
+- [ ] Add automated Vitest unit tests covering `pphCriteria.ts` edge cases and escalation-debt state transitions.
+- [ ] Implement encrypted IndexedDB persistence with conflict-resolution audit logs for multi-device ward sync.
+
+## Scientific & Clinical References
+
+- **WHO / FIGO Postpartum Haemorrhage (PPH) Guidelines:** Standard clinical threshold definitions ($\ge 500\ \text{mL}$ blood loss, Shock Index $\ge 0.9$, hemodynamic instability cues).
+
+## License
+
+Licensed under the [MIT License](./LICENSE).
+
