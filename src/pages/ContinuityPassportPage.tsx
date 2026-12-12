@@ -6,258 +6,354 @@ import {
   FileText,
   Printer,
   QrCode,
-  ShieldCheck,
   Copy,
   Check,
   Download,
+  ArrowLeft,
   ArrowRight,
-  Ambulance,
   HeartPulse,
-  Activity
+  Activity,
+  AlertTriangle,
+  Clock,
+  ShieldAlert
 } from 'lucide-react';
-import { Button } from '../components/ui/Button';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis
+} from 'recharts';
+
+import { cn } from '../lib/utils';
+import { evaluatePPHCriteria } from '../lib/pphCriteria';
+import { getPatientTrajectoryProfile } from '../data/patientTrajectories';
 
 export const ContinuityPassportPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { patients, getPatientById } = usePatientStore();
-  const { clinicianName } = useUIStore();
+  const { patients, selectedPatientId, getPatientById } = usePatientStore();
+  const { clinicianName, nurseName } = useUIStore();
 
   const [copied, setCopied] = useState(false);
+  const [showQR, setShowQR] = useState(false);
 
-  const activeId = id || 'NG-024';
-  const patient = getPatientById(activeId) || patients[0];
-  const observations = patient?.observations || [];
-  const latestObs = observations[observations.length - 1];
-
-  const handlePrint = () => {
-    window.print();
+  const activeId = id || selectedPatientId || 'NG-024';
+  const foundPatient = getPatientById(activeId) || patients.find((p) => p.id === activeId) || patients[0];
+  
+  const patient = foundPatient || {
+    id: activeId,
+    name: 'Aaradhya Varma',
+    age: 28,
+    para: 1,
+    deliveryTimestamp: '14:15',
+    deliveryType: 'VAGINAL_SPONTANEOUS',
+    bedNumber: 'LDR-04',
+    observations: [],
+    baseline: { bookingSBP: 116, bookingDBP: 74, bookingHR: 78 }
   };
+
+  const profile = getPatientTrajectoryProfile(patient, nurseName);
+
+  const miniChartData = (profile?.chartData || []).map((d) => ({
+    t: d.time,
+    loss: d.bloodLoss,
+    hr: d.hr,
+    sbp: d.sbp,
+    si: d.shockIndex
+  }));
 
   const handoverText = `
 [NADIGUARD CONTINUITY PASSPORT - SBAR HANDOVER]
-Patient ID: ${patient.id} | Name: ${patient.name} | Age: ${patient.age}y
-Delivery Time: ${patient.deliveryTimestamp} (${patient.deliveryType})
-Current State: ${patient.riskAssessment.tier} / ${patient.trajectory.trajectoryClass}
-Data Confidence: ${patient.dataConfidence.verificationStatus} (${patient.dataConfidence.overallScore}%)
-
-SITUATION:
-Progressive occult postpartum deterioration. Shock Index: ${patient.riskAssessment.shockIndex.toFixed(2)}, BP: ${latestObs?.vitals.systolicBP}/${latestObs?.vitals.diastolicBP} mmHg, HR: ${latestObs?.vitals.heartRate} bpm, Cumulative Blood Loss: ${latestObs?.bloodLoss.cumulativeLossMl || 0} mL.
-
-BACKGROUND:
-Booking baseline BP: ${patient.baseline.bookingSBP}/${patient.baseline.bookingDBP} mmHg, HR: ${patient.baseline.bookingHR} bpm, Hb: ${patient.baseline.hemoglobinGdl} g/dL. Active 3rd stage management performed.
-
-ASSESSMENT:
-Primary driver: Blood-loss trajectory acceleration. Secondary driver: Compensatory HR drift. Response modifier: Reassessment delay.
-
-RECOMMENDATION:
-Immediate consultant obstetrician bedside reception, 2 units PRBC crossmatched, maintain large-bore IV crystalloid resuscitation.
-Referral Clinician: ${clinicianName}
+Patient: ${patient?.id || activeId} (${patient?.name || 'Patient'}, ${patient?.age || 28}y, P${patient?.para || 1}L${patient?.para || 1})
+Delivery: ${patient?.deliveryTimestamp || '14:15'} (${patient?.deliveryType?.replace(/_/g, ' ') || 'Vaginal Delivery'})
+Postpartum: ${profile?.postpartumDuration || '45m postpartum'}
+PPH Criteria Assessment: ${profile?.sbar?.pphCriteria || 'YES'}
+Current State: ${profile?.tier || 'RED'} / ${profile?.tierLabel || 'Deteriorating trajectory'}
+Situation: ${profile?.sbar?.situation || ''}
+Background: ${profile?.sbar?.background || ''}
+Assessment: ${profile?.sbar?.assessment || ''}
+Recommendation: ${profile?.sbar?.recommendation || ''}
+Data Confidence: ${profile?.confidenceTier || 'High'} (${profile?.confidencePct || 85}%)
+Escalation Debt: ${profile?.escalationDebt || '0'}
+Verified by: ${profile?.sbar?.verifiedRole || nurseName || clinicianName || 'Staff Midwife'}
+Safety Notice: Clinical decision-support prototype • Synthetic simulation data • Clinician review required
   `.trim();
 
-  const handleCopyHandover = () => {
+  const handleCopy = () => {
     navigator.clipboard.writeText(handoverText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleExportSummary = () => {
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleExport = () => {
     const blob = new Blob([handoverText], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `NadiGuard_Passport_${patient.id}.txt`;
+    a.download = `Continuity_Passport_${patient?.id || activeId}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 text-left selection:bg-teal-500/20 max-w-5xl mx-auto">
       
-      {/* 1. Header & Quick Action Buttons */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div>
-          <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-teal-400" />
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-100">
-              NADIGUARD CONTINUITY PASSPORT
-            </h1>
+      {/* Top Header & Step Navigation */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate('/protocol')}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+            title="Back to Protocol Fidelity"
+          >
+            <ArrowLeft className="w-5 h-5 text-[#0e2a47]" />
+          </button>
+          <div>
+            <h2 className="text-xl font-bold text-[#0e2a47] tracking-tight">
+              Continuity Passport
+            </h2>
+            <p className="text-xs text-slate-500 italic">
+              “When two people cross, the story should move with her.”
+            </p>
           </div>
-          <p className="text-xs text-slate-400 mt-1 font-mono">
-            “When the patient moves, the story should move with her.”
-          </p>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" onClick={handlePrint}>
-            <Printer className="w-3.5 h-3.5 mr-1" />
-            <span>PRINT VIEW</span>
-          </Button>
-
-          <Button size="sm" variant="outline" onClick={handleCopyHandover}>
-            {copied ? <Check className="w-3.5 h-3.5 mr-1 text-teal-400" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
-            <span>{copied ? 'COPIED ✓' : 'COPY HANDOVER'}</span>
-          </Button>
-
-          <Button size="sm" variant="secondary" onClick={handleExportSummary}>
-            <Download className="w-3.5 h-3.5 mr-1" />
-            <span>EXPORT DEMO SUMMARY</span>
-          </Button>
-        </div>
+        <button
+          onClick={() => navigate('/simulation')}
+          className="bg-[#102a43] hover:bg-[#0c1f35] text-white py-2 px-4 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all"
+        >
+          <span>Simulation Lab</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
       </div>
 
-      {/* 2. Structured Printable Passport Document */}
-      <div className="p-6 sm:p-8 rounded-2xl border border-slate-700 bg-slate-900/95 space-y-6 shadow-2xl print:bg-white print:text-black print:border-black">
+      {/* Main Grid matching Image 4 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         
-        {/* Document Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        {/* ========================================================= */}
+        {/* COLUMN 1: PATIENT IDENTITY CARD */}
+        {/* ========================================================= */}
+        <div className="lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 font-bold font-mono text-sm shadow-xs">
+              NG
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-extrabold text-slate-900 font-mono text-base">{patient?.id}</span>
+                <span className={cn(
+                  "px-1.5 py-0.2 rounded text-[9px] font-bold font-mono text-white uppercase",
+                  profile?.tier === 'RED' ? "bg-rose-600" :
+                  profile?.tier === 'AMBER' ? "bg-amber-500" :
+                  profile?.tier === 'UNCERTAIN' ? "bg-purple-600" :
+                  "bg-emerald-600"
+                )}>
+                  {profile?.tier || 'RED'}
+                </span>
+              </div>
+              <div className={cn(
+                "text-[11px] font-bold",
+                profile?.tier === 'RED' ? "text-rose-600" :
+                profile?.tier === 'AMBER' ? "text-amber-600" :
+                profile?.tier === 'UNCERTAIN' ? "text-purple-600" :
+                "text-emerald-600"
+              )}>
+                {profile?.tierLabel || 'Trajectory Review'}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-slate-100 text-xs">
+            <div>
+              <span className="text-slate-400 text-[11px]">Patient Name</span>
+              <div className="font-semibold text-slate-800">{patient?.name}</div>
+            </div>
+
+            <div>
+              <span className="text-slate-400 text-[11px]">Delivery Overview</span>
+              <div className="font-semibold text-slate-800 font-mono">{patient?.deliveryTimestamp} · {patient?.deliveryType?.replace(/_/g, ' ')}</div>
+            </div>
+
+            <div>
+              <span className="text-slate-400 text-[11px]">Postpartum Duration</span>
+              <div className="font-semibold text-slate-800 font-mono">{profile?.postpartumDuration || '45m postpartum'}</div>
+            </div>
+
+            <div>
+              <span className="text-slate-400 text-[11px]">Data Confidence</span>
+              <div className="font-bold text-emerald-600">{profile?.confidenceTier || 'High'} ({profile?.confidencePct || 85}%)</div>
+            </div>
+
+            <div>
+              <span className="text-slate-400 text-[11px]">PPH Criteria Assessment</span>
+              <div className={cn(
+                "font-extrabold font-mono text-xs px-2 py-0.5 rounded border mt-0.5 inline-block",
+                profile?.sbar?.pphCriteria === 'YES' ? "text-rose-700 bg-rose-50 border-rose-200" :
+                profile?.sbar?.pphCriteria === 'REVIEW' ? "text-amber-700 bg-amber-50 border-amber-200" :
+                "text-emerald-700 bg-emerald-50 border-emerald-200"
+              )}>
+                {profile?.sbar?.pphCriteria || 'YES'} ({profile?.sbar?.pphCriteria === 'YES' ? 'Criteria Met' : profile?.sbar?.pphCriteria === 'REVIEW' ? 'Review Required' : 'Criteria Not Met'})
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ========================================================= */}
+        {/* COLUMN 2: TRAJECTORY MINI-CHART */}
+        {/* ========================================================= */}
+        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold text-[#0e2a47] uppercase font-mono">
+              Trajectory
+            </h3>
+            <span className="text-[10px] text-slate-400 font-mono">T+0 to T+90</span>
+          </div>
+
+          <div className="h-44 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={miniChartData}>
+                <XAxis dataKey="t" stroke="#94a3b8" tick={{ fontSize: 10 }} />
+                <YAxis stroke="#94a3b8" tick={{ fontSize: 10 }} />
+                <Line type="monotone" dataKey="loss" stroke="#e11d48" strokeWidth={2} dot={{ r: 2, fill: '#e11d48' }} />
+                <Line type="monotone" dataKey="hr" stroke="#10b981" strokeWidth={2} dot={{ r: 2, fill: '#10b981' }} />
+                <Line type="monotone" dataKey="sbp" stroke="#0ea5e9" strokeWidth={2} dot={{ r: 2, fill: '#0ea5e9' }} />
+                <Line type="monotone" dataKey="si" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 2, fill: '#8b5cf6' }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-[10px] font-semibold text-slate-600 pt-1">
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-600" /> Blood Loss</div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500" /> Heart Rate</div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-sky-500" /> SBP</div>
+            <div className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-purple-500" /> Shock Index</div>
+          </div>
+        </div>
+
+        {/* ========================================================= */}
+        {/* COLUMN 3: HANDOVER SUMMARY & PENDING ACTIONS */}
+        {/* ========================================================= */}
+        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 className="text-xs font-bold text-[#0e2a47] uppercase font-mono">
+              Handover Summary
+            </h3>
+            <span className="text-[10px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded border border-teal-200 font-mono">
+              SBAR FORMAT
+            </span>
+          </div>
+
+          <div className="space-y-2.5 text-xs">
+            <div className="flex items-start gap-2">
+              <span className="font-bold text-slate-900 w-16 flex-shrink-0">Situation:</span>
+              <span className="text-slate-600">{profile?.sbar?.situation}</span>
+            </div>
+
+            <div className="flex items-start gap-2">
+              <span className="font-bold text-slate-900 w-16 flex-shrink-0">Background:</span>
+              <span className="text-slate-600">{profile?.sbar?.background}</span>
+            </div>
+
+            <div className="flex items-start gap-2">
+              <span className="font-bold text-slate-900 w-16 flex-shrink-0">Assessment:</span>
+              <span className="text-slate-700 font-semibold">{profile?.sbar?.assessment}</span>
+            </div>
+
+            <div className="flex items-start gap-2">
+              <span className="font-bold text-slate-900 w-16 flex-shrink-0">Plan:</span>
+              <span className="text-slate-600">{profile?.sbar?.recommendation}</span>
+            </div>
+          </div>
+
+          {/* Pending Alerts / Debt */}
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+            <div className="font-bold text-slate-800 text-[11px] uppercase tracking-wider">
+              Clinical Trajectory Indicators
+            </div>
+            <div className="flex items-center justify-between text-slate-700">
+              <span>● Escalation Debt</span>
+              <span className="font-mono text-[11px] font-bold text-rose-600">{profile?.escalationDebt || '0'}</span>
+            </div>
+            <div className="flex items-center justify-between text-slate-700">
+              <span>● Attending Midwife</span>
+              <span className="font-mono text-[11px] text-teal-800 font-bold">{profile?.sbar?.verifiedRole || nurseName || 'Staff Midwife'}</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* ========================================================= */}
+      {/* BOTTOM ACTION BAR MATCHING IMAGE 4 */}
+      {/* ========================================================= */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={handlePrint}
+            className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 shadow-2xs transition-colors"
+          >
+            <Printer className="w-3.5 h-3.5 text-slate-500" />
+            <span>Print View</span>
+          </button>
+
+          <button
+            onClick={handleCopy}
+            className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 shadow-2xs transition-colors"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
+            <span>{copied ? 'Copied SBAR' : 'Copy Handover'}</span>
+          </button>
+
+          <button
+            onClick={handleExport}
+            className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 shadow-2xs transition-colors"
+          >
+            <Download className="w-3.5 h-3.5 text-slate-500" />
+            <span>Export Summary</span>
+          </button>
+
+          <button
+            onClick={() => setShowQR(!showQR)}
+            className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-2 shadow-2xs transition-colors"
+          >
+            <QrCode className="w-3.5 h-3.5 text-slate-500" />
+            <span>{showQR ? 'Hide QR' : 'Generate QR'}</span>
+          </button>
+        </div>
+
+        <button
+          onClick={() => navigate('/simulation')}
+          className="bg-[#102a43] hover:bg-[#0c1f35] text-white py-2 px-5 rounded-lg text-xs font-bold flex items-center gap-2 shadow-sm transition-all"
+        >
+          <span>Simulation Lab</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
+
+      </div>
+
+      {/* Synthetic QR Card if toggled */}
+      {showQR && (
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-md flex items-center justify-between gap-4 max-w-sm">
           <div>
-            <div className="text-[10px] font-mono uppercase tracking-widest text-teal-400 font-bold">
-              OFFICIAL OBSTETRIC REFERRAL RECORD · NADIGUARD SYSTEM
-            </div>
-            <h2 className="text-xl font-extrabold text-slate-100 mt-0.5">
-              {patient.name} · <span className="font-mono text-teal-300">{patient.id}</span>
-            </h2>
-            <div className="text-xs text-slate-400 font-mono mt-0.5">
-              Age: {patient.age}y · G{patient.gravida}P{patient.para} · Bed {patient.bedNumber} ({patient.wardUnit}) · Delivered: {patient.deliveryTimestamp}
-            </div>
+            <div className="text-xs font-bold text-slate-900">Synthetic QR Token</div>
+            <div className="text-[11px] text-slate-500">Scan at receiving referral unit</div>
+            <div className="font-mono text-[10px] text-teal-800 mt-1">TOKEN: NG-024-CONTINUITY-HASH</div>
           </div>
-
-          {/* Status Badge & Synthetic QR */}
-          <div className="flex items-center gap-3 bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-            <QrCode className="w-10 h-10 text-teal-400" />
-            <div className="font-mono text-left">
-              <div className="text-[9px] text-slate-500 uppercase">OFFLINE PASSPORT QR</div>
-              <div className="text-xs font-bold text-slate-200">NG-HASH-{patient.id}</div>
-              <div className="text-[9px] text-teal-400 font-medium">Synthetic Verified Payload</div>
-            </div>
+          <div className="w-20 h-20 bg-slate-100 border border-slate-300 rounded-lg flex items-center justify-center">
+            <QrCode className="w-14 h-14 text-slate-800" />
           </div>
         </div>
+      )}
 
-        {/* Current State & Trajectory Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono text-xs">
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[10px] text-slate-400 uppercase">Current State</div>
-            <div className="text-sm font-bold text-rose-400 mt-0.5">RED / RESPONSE-LAG</div>
-          </div>
-
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[10px] text-slate-400 uppercase">Data Confidence</div>
-            <div className="text-sm font-bold text-teal-400 mt-0.5">HIGH (92%)</div>
-          </div>
-
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[10px] text-slate-400 uppercase">Shock Index</div>
-            <div className="text-sm font-bold text-rose-400 mt-0.5">{patient.riskAssessment.shockIndex.toFixed(2)}</div>
-          </div>
-
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[10px] text-slate-400 uppercase">Escalation Debt</div>
-            <div className="text-sm font-bold text-rose-400 mt-0.5">84 ↑ (OVERDUE)</div>
-          </div>
-        </div>
-
-        {/* Clinical Story Progression (The Numbers Over Time) */}
-        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-          <div className="text-xs font-bold uppercase text-slate-300 font-mono">
-            CLINICAL STORY PROGRESSION:
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
-            <div className="p-2.5 rounded bg-slate-900 border border-slate-800">
-              <span className="text-slate-400 block text-[10px]">BLOOD LOSS:</span>
-              <span className="text-rose-400 font-bold">80 → 190 → 310 → 430 mL</span>
-            </div>
-            <div className="p-2.5 rounded bg-slate-900 border border-slate-800">
-              <span className="text-slate-400 block text-[10px]">HEART RATE:</span>
-              <span className="text-amber-400 font-bold">78 → 89 → 99 → 109 bpm</span>
-            </div>
-            <div className="p-2.5 rounded bg-slate-900 border border-slate-800">
-              <span className="text-slate-400 block text-[10px]">SYSTOLIC BP:</span>
-              <span className="text-sky-400 font-bold">116 → 111 → 105 → 99 mmHg</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Response Timeline Log */}
-        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-          <div className="text-xs font-bold uppercase text-slate-300 font-mono">
-            DOCUMENTED RESPONSE TIMELINE:
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-mono">
-            <div className="p-2 rounded bg-slate-900 border border-teal-500/30 text-teal-300">
-              <div className="text-[9px] text-slate-400">ALERT:</div>
-              <div className="font-bold">10:15</div>
-            </div>
-            <div className="p-2 rounded bg-slate-900 border border-teal-500/30 text-teal-300">
-              <div className="text-[9px] text-slate-400">ACKNOWLEDGED:</div>
-              <div className="font-bold">10:17</div>
-            </div>
-            <div className="p-2 rounded bg-slate-900 border border-rose-500/30 text-rose-300">
-              <div className="text-[9px] text-slate-400">REASSESSMENT:</div>
-              <div className="font-bold">10:31 (Delayed)</div>
-            </div>
-            <div className="p-2 rounded bg-slate-900 border border-teal-500/30 text-teal-300">
-              <div className="text-[9px] text-slate-400">NOTIFICATION:</div>
-              <div className="font-bold">10:33</div>
-            </div>
-            <div className="p-2 rounded bg-slate-900 border border-amber-500/30 text-amber-300">
-              <div className="text-[9px] text-slate-400">REFERRAL:</div>
-              <div className="font-bold">Pending Reception</div>
-            </div>
-          </div>
-        </div>
-
-        {/* What Changed Drivers */}
-        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
-          <div className="font-bold uppercase text-slate-300 font-mono">
-            WHAT CHANGED? CAUSAL EXPLAINABILITY:
-          </div>
-          <ul className="space-y-1 text-slate-300">
-            <li><strong className="text-teal-400">Primary Driver:</strong> Blood-loss trajectory acceleration</li>
-            <li><strong className="text-amber-400">Secondary Driver:</strong> Compensatory heart-rate drift (+31 bpm)</li>
-            <li><strong className="text-rose-400">Response Modifier:</strong> Reassessment delay (+16 min past window)</li>
-          </ul>
-        </div>
-
-        {/* Structured SBAR Section */}
-        <div className="space-y-3 pt-2 border-t border-slate-800">
-          <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1">
-            <span className="font-bold font-mono text-teal-400">[S] SITUATION:</span>
-            <p className="text-slate-300">
-              28yo G2P2 experiencing progressive occult deterioration following vaginal delivery. Shock Index crossed 1.0 threshold with narrowing pulse pressure.
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1">
-            <span className="font-bold font-mono text-teal-400">[B] BACKGROUND:</span>
-            <p className="text-slate-300">
-              Baseline booking BP 110/70, booking HR 74, booking Hb 11.8 g/dL. No prenatal hypertensive disorders. Active 3rd stage management given.
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1">
-            <span className="font-bold font-mono text-teal-400">[A] ASSESSMENT:</span>
-            <p className="text-slate-300">
-              Secondary postpartum atony with compensated hypovolemic shock. Current cumulative loss 680 mL; loss rate 14.7 mL/min.
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 text-xs space-y-1">
-            <span className="font-bold font-mono text-teal-400">[R] RECOMMENDATION:</span>
-            <p className="text-slate-300">
-              Consultant Obstetrician immediate bedside reception, preparation for uterine balloon tamponade, and transfusion support.
-            </p>
-          </div>
-        </div>
-
-        {/* Sign-off Footer */}
-        <div className="pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-xs font-mono text-slate-500">
-          <div>Referring Clinician: <strong className="text-slate-300">{clinicianName}</strong></div>
-          <div>Never encodes real personal health data (Synthetic Demo)</div>
-          <div>Generated: {new Date().toLocaleTimeString()}</div>
-        </div>
-
+      {/* Safety Notice */}
+      <div className="text-[11px] text-slate-400 text-center font-mono py-1">
+        Clinical decision-support prototype • Synthetic simulation data • Not clinically validated • Clinician review required
       </div>
 
     </div>

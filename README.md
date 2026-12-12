@@ -1,16 +1,77 @@
-# React + Vite
+# NadiGuard AI — Maternal Postpartum Haemorrhage (PPH) Early-Warning & Clinical Intelligence
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+An offline-first **clinical decision-support prototype** for postpartum haemorrhage (PPH) risk surveillance, escalation-debt tracking, protocol fidelity monitoring, and trajectory modeling.
 
-Currently, two official plugins are available:
+> **Clinical Safety Notice:** NadiGuard AI is a guideline-configured **prototype decision-support tool**, not a clinically validated or autonomous diagnostic medical device.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Problem Statement
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Delayed recognition and escalation of postpartum haemorrhage (PPH) remain leading drivers of preventable maternal morbidity and mortality, particularly in resource-constrained maternity wards where intermittent manual charting, fragmented handoffs, and connectivity blackouts delay timely clinical intervention.
 
-## Expanding the Oxlint configuration
+## Solution
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+**NadiGuard AI** combines deterministic, transparent clinical threshold checks with real-time escalation-debt visualization, offline-capable PWA storage, and an interactive ML research & trajectory sandbox:
+- **Deterministic PPH Criteria Engine (`src/lib/pphCriteria.ts`):** Evaluates cumulative blood loss (`>= 500 mL` major threshold, or `>= 300 mL` with abnormal vital signs), Shock Index (`>= 0.9`), tachycardia (`>= 100 bpm`), hypotension (`SBP <= 90 mmHg`), and narrow pulse pressure (`<= 30 mmHg`) with explicit data-completeness tracking.
+- **Clinical Command Center & Ward Surveillance (`/command-center`, `/patient/:id`):** Multi-patient ward overview, bedside observation entry, alert acknowledgment modals, SBAR referral generator, and Continuity Passport (`/continuity`).
+- **Escalation Debt & Safety Replay (`/escalation-response`, `/replay`):** Visualizes time-to-action gaps ("escalation debt") and chronological decision replay.
+- **ML Research & Trajectory Pipeline (`src/ml/`, `MLResearchDashboard.tsx`):** In-browser temporal feature engineering, gradient-boosting trajectory modeling, zero-leakage auditing, and model comparison dashboard.
+- **Offline-First PWA (`public/sw.js`, `/offline`):** Service worker registration and offline sync queue management for low-connectivity ward environments.
+
+---
+
+## Technology Stack
+
+- **Frontend:** React 19, TypeScript, React Router (`HashRouter`), Zustand
+- **Styling & UI:** Tailwind CSS v4, Lucide Icons, `canvas-confetti`
+- **3D & Data Visualization:** Three.js (`HemodynamicHeroCanvas`, `TrajectoryVortex3D`), Recharts
+- **Build & Tooling:** Vite 8, Oxlint
+
+---
+
+## Project Structure
+
+```text
+nadiguard/
+├── public/                 # PWA service worker (sw.js) & visual assets
+├── src/
+│   ├── app/                # App router & initialization flow
+│   ├── calculations/       # Clinical & hemodynamic index calculations
+│   ├── components/         # 3D canvases, clinical cards, ML dashboard, modals
+│   ├── data/               # Simulated maternity ward & patient trajectories
+│   ├── lib/                # Configurable PPH criteria engine & helpers
+│   ├── ml/                 # Feature extraction, GBDT, pipeline & validation tests
+│   ├── pages/              # Intake, observation, command center, escalation, replay, lab
+│   ├── pwa/                # Service worker registration
+│   └── stores/             # Zustand state stores (patient, auth, UI)
+├── index.html
+└── package.json
+```
+
+---
+
+## Installation & Execution
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/mukeshnaga2008/nadiguard.git
+   cd nadiguard
+   ```
+
+2. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+3. **Run the development server:**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:5173](http://localhost:5173) in your browser.
+
+4. **Build and preview production bundle:**
+   ```bash
+   npm run build
+   npm run preview
+   ```

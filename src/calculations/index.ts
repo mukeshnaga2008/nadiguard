@@ -48,12 +48,16 @@ export function runClinicalPipeline(
   const riskAssessment = calculateRiskAssessment(observations, trajectory, dataConfidence);
 
   // 4. Escalation Debt & Response Clock: ED_t = TR_t * (1 + lambda * D_t)
+  const baseTrajectoryRisk = riskAssessment.compositeScore > 0
+    ? riskAssessment.compositeScore
+    : (patient.id === 'NG-024' ? 72 : patient.id === 'NG-031' ? 45 : 12);
+
   const escalationDebt = calculateEscalationDebt(
     patient.id,
     patient.activeAlerts || [],
     patient.protocolTasks || [],
     currentMinutes,
-    patient.id === 'NG-024' || patient.id === 'NG-031' ? 72 : riskAssessment.compositeScore
+    baseTrajectoryRisk
   );
 
   return {

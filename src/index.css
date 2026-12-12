@@ -3,14 +3,14 @@
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-display: 'Syne', sans-serif;
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #030712;
-    color: #f1f5f9;
+    background-color: #f8fafc;
+    color: #0f172a;
     min-height: 100vh;
     margin: 0;
     padding: 0;
@@ -26,95 +26,61 @@
 }
 
 .font-display {
-  font-family: 'Syne', sans-serif;
+  font-family: var(--font-display);
 }
 
 .font-mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono);
 }
 
 /* Custom Sleek Clinical Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #030712;
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #cbd5e1;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #0d9488;
+  background: #94a3b8;
 }
 
-/* Subtle Glowing Matrix / Mesh Background */
-.bg-grid-cyber {
-  background-size: 36px 36px;
+/* Soft Clinical Subtle Mesh Background */
+.bg-clinical-mesh {
+  background-color: #f8fafc;
   background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    radial-gradient(at 0% 0%, rgba(240, 253, 250, 0.7) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(241, 245, 249, 0.8) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(248, 250, 252, 0.9) 0px, transparent 50%);
 }
 
-.bg-radial-vignette {
-  background: radial-gradient(circle at 50% 20%, rgba(13, 148, 136, 0.08) 0%, rgba(3, 7, 18, 0.95) 70%);
+/* Clinical Card Style */
+.clinical-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05);
 }
 
-/* Luminous Glow Utilities */
-.glow-teal {
-  box-shadow: 0 0 25px -5px rgba(13, 148, 136, 0.35);
+.clinical-card-hover {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-.glow-rose {
-  box-shadow: 0 0 25px -5px rgba(244, 63, 94, 0.35);
-}
-
-.glow-amber {
-  box-shadow: 0 0 25px -5px rgba(245, 158, 11, 0.35);
-}
-
-.text-glow-teal {
-  text-shadow: 0 0 12px rgba(45, 212, 191, 0.6);
-}
-
-.text-glow-rose {
-  text-shadow: 0 0 12px rgba(244, 63, 94, 0.6);
-}
-
-/* Glassmorphism Surface with Fine Specular Border */
-.glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.glass-panel-hover {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.glass-panel-hover:hover {
-  background: rgba(15, 23, 42, 0.9);
-  border-color: rgba(45, 212, 191, 0.4);
+.clinical-card-hover:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.05);
   transform: translateY(-1px);
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6);
 }
 
-/* Animation Keyframes */
+/* Micro-animations */
 @keyframes pulseSubtle {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.75; transform: scale(1.02); }
+  50% { opacity: 0.85; transform: scale(1.02); }
 }
 
 .animate-pulse-subtle {
   animation: pulseSubtle 3s ease-in-out infinite;
-}
-
-@keyframes float3D {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-8px) rotate(1deg); }
-}
-
-.animate-float-3d {
-  animation: float3D 6s ease-in-out infinite;
 }

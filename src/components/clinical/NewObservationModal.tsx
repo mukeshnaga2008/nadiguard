@@ -95,172 +95,175 @@ export const NewObservationModal: React.FC<NewObservationModalProps> = ({
         
         {/* Vital Signs Grid */}
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2 border-b border-slate-800 pb-1">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2 border-b border-slate-100 pb-1 font-mono">
             Hemodynamic Vitals
           </h4>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Systolic BP (mmHg)</label>
+              <label className="block text-[11px] text-slate-600 mb-1">Systolic BP (mmHg)</label>
               <input
                 type="number"
+                required
                 value={systolicBP}
                 onChange={(e) => setSystolicBP(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
-                required
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono font-bold focus:border-teal-600 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Diastolic BP (mmHg)</label>
+              <label className="block text-[11px] text-slate-600 mb-1">Diastolic BP (mmHg)</label>
               <input
                 type="number"
+                required
                 value={diastolicBP}
                 onChange={(e) => setDiastolicBP(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
-                required
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono font-bold focus:border-teal-600 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Heart Rate (bpm)</label>
+              <label className="block text-[11px] text-slate-600 mb-1">Heart Rate (bpm)</label>
               <input
                 type="number"
+                required
                 value={heartRate}
                 onChange={(e) => setHeartRate(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
-                required
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono font-bold focus:border-teal-600 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Respiratory Rate</label>
+              <label className="block text-[11px] text-slate-600 mb-1">Resp Rate (bpm)</label>
               <input
                 type="number"
                 value={respiratoryRate}
                 onChange={(e) => setRespiratoryRate(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
-                required
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:border-teal-600 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Oxygen Saturation (%)</label>
+              <label className="block text-[11px] text-slate-600 mb-1">SpO2 (%)</label>
               <input
                 type="number"
                 value={oxygenSaturation}
                 onChange={(e) => setOxygenSaturation(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
-                required
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:border-teal-600 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Consciousness (AVPU)</label>
+              <label className="block text-[11px] text-slate-600 mb-1">Consciousness</label>
               <select
                 value={consciousness}
                 onChange={(e) => setConsciousness(e.target.value as ConsciousnessLevel)}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
               >
                 <option value="ALERT">Alert</option>
-                <option value="VOICE">Voice</option>
-                <option value="PAIN">Pain</option>
+                <option value="VOICE_RESPONSIVE">Voice</option>
+                <option value="PAIN_RESPONSIVE">Pain</option>
                 <option value="UNRESPONSIVE">Unresponsive</option>
               </select>
             </div>
           </div>
         </div>
 
-        {/* Blood Loss & Obstetric Assessment */}
+        {/* Quantitative Blood Loss Section */}
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2 border-b border-slate-800 pb-1">
-            Quantitative Blood Loss & Uterine Tone
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2 border-b border-slate-100 pb-1 font-mono">
+            Quantitative Blood Loss (QBL)
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Interval Loss (mL)</label>
+              <label className="block text-[11px] text-slate-600 mb-1">Incremental Loss (mL)</label>
               <input
                 type="number"
+                required
                 value={measuredLossMl}
                 onChange={(e) => setMeasuredLossMl(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
-                required
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono font-bold focus:border-teal-600 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Collection Method</label>
+              <label className="block text-[11px] text-slate-600 mb-1">Collection Method</label>
               <select
                 value={collectionMethod}
                 onChange={(e) => setCollectionMethod(e.target.value as BloodLossMethod)}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
               >
-                <option value="CALIBRATED_DRAPE">Calibrated Under-Buttocks Drape</option>
-                <option value="GRAVIMETRIC_SCALE">Gravimetric Swab Scale</option>
-                <option value="VISUAL_ESTIMATE">Visual Estimation (High Uncertainty)</option>
+                <option value="CALIBRATED_DRAPE">Calibrated Drape</option>
+                <option value="GRAVIMETRIC_SWABS">Gravimetric (Swabs)</option>
+                <option value="VISUAL_ESTIMATE">Visual Estimate</option>
+                <option value="SUCTION_CANISTER">Suction Canister</option>
               </select>
             </div>
             <div>
-              <label className="block text-[11px] text-slate-400 mb-1">Uterine Tone</label>
+              <label className="block text-[11px] text-slate-600 mb-1">Uterine Tone</label>
               <select
                 value={uterineTone}
                 onChange={(e) => setUterineTone(e.target.value as UterineTone)}
-                className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-100 focus:border-teal-500 focus:outline-none"
+                className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
               >
-                <option value="FIRM_CONTRACTED">Firm & Well Contracted</option>
+                <option value="FIRM_CONTRACTED">Firm & Contracted</option>
                 <option value="BOGGY_RELAXED">Boggy / Relaxed</option>
-                <option value="ATONIC">Markedly Atonic</option>
+                <option value="ATONIC">Atonic (Severe)</option>
               </select>
             </div>
           </div>
         </div>
 
-        {/* Symptoms Checklist */}
+        {/* Symptoms Multi-Check */}
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2 border-b border-slate-800 pb-1">
-            Clinical Symptoms & Complaints
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2 border-b border-slate-100 pb-1 font-mono">
+            Observed Maternal Symptoms
           </h4>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {[
-              { id: 'PALLOR', label: 'Pallor' },
-              { id: 'DIAPHORESIS', label: 'Diaphoresis' },
-              { id: 'DIZZINESS', label: 'Dizziness / Syncope' },
-              { id: 'SEVERE_HEADACHE', label: 'Severe Frontal Headache' },
-              { id: 'VISUAL_DISTURBANCE', label: 'Visual Blurring / Scotomata' },
-              { id: 'EPIGASTRIC_PAIN', label: 'Epigastric / RUQ Pain' },
-              { id: 'RESTLESSNESS', label: 'Air Hunger / Restlessness' }
-            ].map((sym) => {
-              const isChecked = selectedSymptoms.includes(sym.id as SymptomType);
-              return (
-                <button
-                  type="button"
-                  key={sym.id}
-                  onClick={() => toggleSymptom(sym.id as SymptomType)}
-                  className={`px-2.5 py-1.5 rounded border text-left text-[11px] transition-colors ${
-                    isChecked
-                      ? 'bg-teal-500/20 border-teal-500 text-teal-200'
-                      : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
-                  }`}
-                >
-                  {sym.label}
-                </button>
-              );
-            })}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            {(
+              [
+                { id: 'DIZZINESS', label: 'Dizziness' },
+                { id: 'WEAKNESS_FATIGUE', label: 'Weakness' },
+                { id: 'PALLOR', label: 'Pallor' },
+                { id: 'INCREASED_BLEEDING', label: 'Bleeding' },
+                { id: 'SYNCOPE_PRE_SYNCOPE', label: 'Near Fainting' },
+                { id: 'ABDOMINAL_PAIN', label: 'Severe Pain' },
+                { id: 'NAUSEA', label: 'Nausea' },
+                { id: 'SHORTNESS_OF_BREATH', label: 'Dyspnea' }
+              ] as const
+            ).map((sym) => (
+              <label
+                key={sym.id}
+                className={`p-2 rounded-lg border flex items-center gap-2 cursor-pointer transition-colors ${
+                  selectedSymptoms.includes(sym.id)
+                    ? 'bg-teal-50 border-teal-300 text-teal-900 font-medium'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedSymptoms.includes(sym.id)}
+                  onChange={() => toggleSymptom(sym.id)}
+                  className="rounded border-slate-300 text-teal-700"
+                />
+                <span className="truncate">{sym.label}</span>
+              </label>
+            ))}
           </div>
         </div>
 
-        {/* Clinical Note */}
+        {/* Clinical Notes */}
         <div>
-          <label className="block text-[11px] text-slate-400 mb-1">Bedside Notes</label>
+          <label className="block text-[11px] text-slate-600 mb-1">Clinical Note</label>
           <input
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. Fundal massage performed, expelled small retroplacental clot..."
-            className="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-xs text-slate-200 focus:border-teal-500 focus:outline-none"
+            placeholder="e.g. Uterine massage initiated; bleeding actively measured via drape..."
+            className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:border-teal-600 focus:outline-none"
           />
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+        {/* Footer Actions */}
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" size="sm">
-            Commit Observation to Local Pipeline
+          <Button type="submit" variant="primary" size="sm" className="font-bold">
+            Commit Observation
           </Button>
         </div>
 

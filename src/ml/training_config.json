@@ -1,0 +1,31 @@
+{
+  "randomSeed": 42,
+  "trainFraction": 0.70,
+  "validationFraction": 0.15,
+  "testFraction": 0.15,
+  "predictionHorizonMin": 60,
+  "modelType": "GRADIENT_BOOSTED_TREES",
+  "featureList": [
+    "cumulativeLossMl",
+    "velocityMlHr",
+    "accelerationMlHr2",
+    "shockIndex",
+    "hrDrift",
+    "sbpDrift",
+    "sbpSlope",
+    "hrSlope",
+    "meanArterialPressure",
+    "symptomScore",
+    "trendConsistency"
+  ],
+  "normalizationMethod": "Z_SCORE",
+  "missingValueStrategy": "INDICATOR_AND_IMPUTE",
+  "classWeightStrategy": "BALANCED",
+  "learningRate": 0.10,
+  "numEstimators": 18,
+  "maxDepth": 2,
+  "regularizationL2": 0.01,
+  "calibrationMethod": "PLATT_SCALING",
+  "modelVersion": "v1.2-temporal-gbdt",
+  "datasetVersion": "syn-cohort-v1"
+}

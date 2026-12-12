@@ -19,6 +19,10 @@ export interface PatientStoreState {
   setSearchQuery: (query: string) => void;
   setFilterTier: (tier: RiskTier | 'ALL') => void;
   
+  // Nurse Email Data Isolation
+  activeUserEmail: string;
+  loadUserDataForEmail: (email: string) => void;
+
   // Clinical Operations
   addObservation: (patientId: string, obsData: {
     vitals: Observation['vitals'];
@@ -28,6 +32,7 @@ export interface PatientStoreState {
     clinicalNotes?: string;
   }) => void;
   
+  updatePatientInfo: (id: string, updates: Partial<Patient>) => void;
   recalculatePatient: (patientId: string) => void;
   resetToDemoDefaults: () => void;
   
@@ -39,10 +44,51 @@ export interface PatientStoreState {
 export const usePatientStore = create<PatientStoreState>()(
   persist(
     (set, get) => ({
-      patients: getInitialDemoCohort(),
+      patients: (() => {
+        try {
+          const lastEmail = localStorage.getItem('nadiguard_last_email')?.trim().toLowerCase();
+          if (lastEmail) {
+            const stored = localStorage.getItem(`nadiguard_patients_${lastEmail}`);
+            if (stored) {
+              const parsed = JSON.parse(stored);
+              if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            }
+          }
+        } catch (e) {}
+        return getInitialDemoCohort();
+      })(),
       selectedPatientId: 'NG-024',
       searchQuery: '',
       filterTier: 'ALL',
+      activeUserEmail: (() => {
+        try {
+          return localStorage.getItem('nadiguard_last_email')?.trim().toLowerCase() || 'you@hospital.org';
+        } catch (e) {
+          return 'you@hospital.org';
+        }
+      })(),
+
+      loadUserDataForEmail: (email: string) => {
+        const cleanEmail = email.trim().toLowerCase();
+        try {
+          localStorage.setItem('nadiguard_last_email', cleanEmail);
+          const stored = localStorage.getItem(`nadiguard_patients_${cleanEmail}`);
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              set({ patients: parsed, activeUserEmail: cleanEmail });
+              return;
+            }
+          }
+          // First time registration or empty store for this email: initialize and persist
+          const initialCohort = getInitialDemoCohort();
+          localStorage.setItem(`nadiguard_patients_${cleanEmail}`, JSON.stringify(initialCohort));
+          set({ patients: initialCohort, activeUserEmail: cleanEmail });
+        } catch (e) {
+          console.error('Error loading nurse data', e);
+          set({ activeUserEmail: cleanEmail });
+        }
+      },
 
       setSelectedPatientId: (id: string) => set({ selectedPatientId: id }),
       setSearchQuery: (query: string) => set({ searchQuery: query }),
@@ -91,6 +137,20 @@ export const usePatientStore = create<PatientStoreState>()(
             };
           });
 
+          try {
+            localStorage.setItem(`nadiguard_patients_${state.activeUserEmail}`, JSON.stringify(updated));
+          } catch (e) {}
+
+          return { patients: updated };
+        });
+      },
+
+      updatePatientInfo: (id, updates) => {
+        set((state) => {
+          const updated = state.patients.map((p) => (p.id === id ? { ...p, ...updates } : p));
+          try {
+            localStorage.setItem(`nadiguard_patients_${state.activeUserEmail}`, JSON.stringify(updated));
+          } catch (e) {}
           return { patients: updated };
         });
       },

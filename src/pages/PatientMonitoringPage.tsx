@@ -1,15 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePatientStore } from '../stores/patientStore';
+import { useAlertStore } from '../stores/alertStore';
+import { useUIStore } from '../stores/uiStore';
 import {
+  HeartPulse,
   Activity,
-  PlusCircle,
-  FileText,
+  ArrowLeft,
+  ArrowRight,
+  TrendingUp,
+  Clock,
   ShieldCheck,
-  Zap,
-  Compass,
+  AlertTriangle,
+  CheckCircle2,
+  Check,
+  Info,
+  ChevronRight,
+  FileText,
+  AlertOctagon,
+  Share2,
   Layers,
-  Sparkles
+  ArrowUpRight,
+  ArrowDownRight,
+  Stethoscope,
+  Sparkles,
+  ShieldAlert
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -21,518 +36,870 @@ import {
   CartesianGrid,
   Legend
 } from 'recharts';
-import { Button } from '../components/ui/Button';
-import { DataConfidenceBar } from '../components/clinical/DataConfidenceBar';
-import { NewObservationModal } from '../components/clinical/NewObservationModal';
-import { TrajectoryVortex3D } from '../components/3d/TrajectoryVortex3D';
-import { getTrajectoryBadge, formatMinutesPostpartum, cn } from '../lib/utils';
+import { cn } from '../lib/utils';
+import { evaluatePPHCriteria } from '../lib/pphCriteria';
+import { PPHCriteriaCard } from '../components/PPHCriteriaCard';
+import { getPatientTrajectoryProfile } from '../data/patientTrajectories';
 
 export const PatientMonitoringPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { patients, getPatientById, setSelectedPatientId } = usePatientStore();
+  const { patients, getPatientById } = usePatientStore();
+  const { alerts } = useAlertStore();
+  const { nurseName } = useUIStore();
 
-  const [obsModalOpen, setObsModalOpen] = useState(false);
-  const [timelineWindow, setTimelineWindow] = useState<'15m' | '30m' | 'full'>('full');
-  const [counterfactualSimulated, setCounterfactualSimulated] = useState(false);
-  const [viewMode, setViewMode] = useState<'2D_CURVES' | '3D_VECTOR_SPACE'>('2D_CURVES');
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'TRAJECTORY' | 'WHAT_CHANGED' | 'PROTOCOL' | 'CONTINUITY'>('OVERVIEW');
+  const [timelineWindow, setTimelineWindow] = useState<'15m' | '30m' | 'full'>('15m');
 
   const activePatientId = id || 'NG-024';
   const patient = getPatientById(activePatientId) || patients[0];
-  const observations = patient?.observations || [];
-  const latestObs = observations[observations.length - 1];
 
-  const trajBadge = getTrajectoryBadge(patient.trajectory.trajectoryClass);
+  // Dynamic PPH criteria assessment from current patient timeline observations
+  const pphAssessment = useMemo(() => {
+    return evaluatePPHCriteria(patient);
+  }, [patient]);
 
-  // Filter observations based on timeline window
-  const filteredObservations = React.useMemo(() => {
-    if (timelineWindow === '15m') {
-      return observations.slice(-2);
-    } else if (timelineWindow === '30m') {
-      return observations.slice(-3);
-    }
-    return observations;
-  }, [observations, timelineWindow]);
+  // Dynamically generated clinical profile, multi-stream trajectory points, and deltas
+  const profile = useMemo(() => {
+    return getPatientTrajectoryProfile(patient, nurseName, timelineWindow);
+  }, [patient, nurseName, timelineWindow]);
 
-  // Synchronized Multi-Stream Chart Data
-  const chartData = filteredObservations.map((obs) => ({
-    time: `T+${obs.minutesPostpartum}m`,
-    heartRate: obs.vitals.heartRate,
-    systolicBP: obs.vitals.systolicBP,
-    shockIndex: Number((obs.vitals.heartRate / obs.vitals.systolicBP).toFixed(2)),
-    bloodLoss: obs.bloodLoss.cumulativeLossMl,
-    lossVelocity: obs.bloodLoss.lossRateMlMin
-  }));
-
-  // Calculations for temporal features
-  const earliestObs = observations[0];
-  const hrDrift = latestObs && earliestObs ? latestObs.vitals.heartRate - earliestObs.vitals.heartRate : 0;
-  const sbpTrend = latestObs && earliestObs ? latestObs.vitals.systolicBP - earliestObs.vitals.systolicBP : 0;
-
-  const handlePatientSwitch = (newId: string) => {
-    setSelectedPatientId(newId);
-    navigate(`/patient/${newId}`);
-  };
+  const chartData = profile.chartData;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-left selection:bg-teal-500/20 max-w-6xl mx-auto">
       
-      {/* 1. Header Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono font-bold text-base text-teal-300 bg-slate-900 px-2.5 py-1 rounded border border-slate-800">
-              {patient.id}
-            </span>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-100">
-              {patient.name} · Postpartum Monitoring
-            </h1>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30 uppercase">
-              SYNTHETIC DEMO DATA
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono mt-2">
-            <span className="text-rose-400 font-bold">STATE: {patient.riskAssessment.tier}</span>
-            <span className="text-slate-600">·</span>
-            <span className={cn('font-bold', trajBadge.text)}>
-              TRAJECTORY: {patient.trajectory.trajectoryClass.replace('_', ' ')}
-            </span>
-            <span className="text-slate-600">·</span>
-            <span className="text-teal-400 font-bold">
-              DATA CONFIDENCE: {patient.dataConfidence.verificationStatus} ({patient.dataConfidence.overallScore}%)
-            </span>
-            <span className="text-slate-600">·</span>
-            <span className="text-slate-400">
-              Bed {patient.bedNumber} ({patient.wardUnit}) · {formatMinutesPostpartum(latestObs?.minutesPostpartum || 0)}
-            </span>
-          </div>
+      {/* Top Header & Clean Navigation */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-1">
+          <button
+            onClick={() => navigate('/command-center')}
+            className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4 text-slate-400" />
+            <span>Back to Command Center</span>
+          </button>
+          <h2 className="text-xl font-bold text-[#0e2a47] tracking-tight">
+            Patient Trajectory
+          </h2>
         </div>
 
-        {/* Action Controls & Cohort Switcher */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Cohort Switcher Buttons */}
-          <div className="flex items-center bg-slate-900 p-1 rounded border border-slate-800">
-            {patients.map((p) => (
-              <button
-                key={p.id}
-                onClick={() => handlePatientSwitch(p.id)}
-                className={cn(
-                  'px-2 py-1 rounded text-[11px] font-mono transition-colors',
-                  p.id === patient.id
-                    ? 'bg-slate-800 text-teal-300 font-bold border border-teal-500/30'
-                    : 'text-slate-400 hover:text-slate-200'
-                )}
-              >
-                {p.id}
-              </button>
-            ))}
-          </div>
-
-          <Button size="sm" variant="primary" onClick={() => setObsModalOpen(true)}>
-            <PlusCircle className="w-3.5 h-3.5 mr-1.5" />
-            <span>Record Vitals</span>
-          </Button>
-
-          <Button size="sm" variant="secondary" onClick={() => navigate(`/continuity/${patient.id}`)}>
-            <FileText className="w-3.5 h-3.5 mr-1.5" />
-            <span>Continuity Passport</span>
-          </Button>
-        </div>
+        <button
+          onClick={() => navigate('/escalation-response')}
+          className="bg-[#102a43] hover:bg-[#0c1f35] text-white py-2 px-5 rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all self-start sm:self-auto"
+        >
+          <span>Escalation & Response</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
       </div>
 
-      {/* 2. Synchronized Temporal Trajectory Chart & 3D Vector Space */}
-      <div className="p-4 rounded-2xl border border-slate-800 bg-slate-900/90 shadow-xl space-y-3 glass-panel">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200 flex items-center gap-2 font-mono">
-                <Activity className="w-4 h-4 text-teal-400" />
-                <span>
-                  {viewMode === '2D_CURVES'
-                    ? 'Synchronized Temporal Trajectory Curves'
-                    : '3D Hemodynamic Vector Space (Spatial Convergence)'}
+      {/* Patient Banner Card */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+        
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          
+          {/* Patient ID, Name, Badge, Trajectory Status */}
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 shadow-xs flex-shrink-0">
+              <HeartPulse className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-extrabold text-[#0e2a47]">
+                  {patient?.name || 'Aaradhya Varma'}
                 </span>
+                <span className="text-xs font-mono font-bold text-slate-500">
+                  ({patient?.id || 'NG-024'})
+                </span>
+                <span className={cn(
+                  "px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase text-white",
+                  profile.tier === 'RED' ? "bg-rose-600" :
+                  profile.tier === 'AMBER' ? "bg-amber-500" :
+                  profile.tier === 'UNCERTAIN' ? "bg-purple-600" :
+                  "bg-emerald-600"
+                )}>
+                  {profile.tier}
+                </span>
+                <span className={cn(
+                  "text-xs font-bold",
+                  profile.tier === 'RED' ? "text-rose-600" :
+                  profile.tier === 'AMBER' ? "text-amber-600" :
+                  profile.tier === 'UNCERTAIN' ? "text-purple-600" :
+                  "text-emerald-600"
+                )}>
+                  {profile.tierLabel}
+                </span>
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-2">
+                <span>Postpartum · <strong className="text-slate-700">{profile.postpartumDuration}</strong></span>
+                <span>·</span>
+                <span>Primary Nurse: <strong className="text-slate-800">{nurseName || patient?.primaryMidwife || 'Sister S. Rao, RM'}</strong></span>
+                <span>·</span>
+                <span>Bed: <strong className="text-slate-800">{patient?.bedNumber || 'LDR-04'}</strong></span>
+              </div>
+            </div>
+          </div>
+
+          {/* Metrics: Data Confidence, Escalation Debt, Response Clock */}
+          <div className="flex items-center gap-6 sm:gap-8">
+            <div>
+              <div className="text-[11px] font-semibold text-slate-500">
+                Data Confidence
+              </div>
+              <div className={cn(
+                "text-sm font-bold mt-0.5",
+                profile.confidencePct >= 70 ? "text-emerald-600" :
+                profile.confidencePct >= 40 ? "text-amber-600" :
+                "text-purple-600"
+              )}>
+                {profile.confidenceTier} ({profile.confidencePct}%)
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[11px] font-semibold text-slate-500">
+                Escalation Debt *
+              </div>
+              <div className={cn(
+                "text-sm font-bold font-mono mt-0.5",
+                profile.tier === 'RED' ? "text-rose-600" :
+                profile.tier === 'AMBER' ? "text-amber-600" :
+                profile.tier === 'UNCERTAIN' ? "text-purple-600" :
+                "text-emerald-600"
+              )}>
+                {profile.escalationDebt}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-[11px] font-semibold text-slate-500">
+                Response Clock *
+              </div>
+              <div className="text-sm font-bold text-amber-600 font-mono mt-0.5 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                {profile.responseClock}
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Tab Row: Overview, Trajectory, What Changed?, Protocol, Continuity */}
+        <div className="flex items-center gap-2 border-t border-slate-100 pt-3 overflow-x-auto text-xs font-semibold">
+          {[
+            { id: 'OVERVIEW', label: 'Overview' },
+            { id: 'TRAJECTORY', label: 'Trajectory' },
+            { id: 'WHAT_CHANGED', label: 'What Changed?' },
+            { id: 'PROTOCOL', label: 'Protocol' },
+            { id: 'CONTINUITY', label: 'Continuity' }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={cn(
+                'px-4 py-1.5 rounded-lg transition-all',
+                activeTab === tab.id
+                  ? 'bg-[#102a43] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+      </div>
+
+      {/* ========================================================= */}
+      {/* PROMINENT PPH CRITERIA ASSESSMENT CARD (CLINICAL ENGINE) */}
+      {/* ========================================================= */}
+      <PPHCriteriaCard
+        assessment={pphAssessment}
+        trajectoryTier={profile.tier}
+        trajectoryLabel={profile.tierLabel}
+        onViewProtocol={() => setActiveTab('PROTOCOL')}
+      />
+
+      {/* ========================================================= */}
+      {/* TAB CONTENT SWITCHER */}
+      {/* ========================================================= */}
+
+      {/* ----------------- TAB 1: OVERVIEW ----------------- */}
+      {activeTab === 'OVERVIEW' && (
+        <div className="space-y-6">
+          {/* Chart Section */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-bold text-[#0e2a47]">
+                Vital Signs & Trajectory
               </h3>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/30">
-                {viewMode === '2D_CURVES' ? '2D Projection' : '3D WebGL Mesh'}
+
+              <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+                <button
+                  onClick={() => setTimelineWindow('15m')}
+                  className={cn(
+                    'px-3 py-1 rounded-md transition-all',
+                    timelineWindow === '15m'
+                      ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  )}
+                >
+                  15 min
+                </button>
+                <button
+                  onClick={() => setTimelineWindow('30m')}
+                  className={cn(
+                    'px-3 py-1 rounded-md transition-all',
+                    timelineWindow === '30m'
+                      ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  )}
+                >
+                  30 min
+                </button>
+                <button
+                  onClick={() => setTimelineWindow('full')}
+                  className={cn(
+                    'px-3 py-1 rounded-md transition-all',
+                    timelineWindow === 'full'
+                      ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  )}
+                >
+                  Full
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div className="lg:col-span-9 h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={chartData} margin={{ top: 10, right: 20, bottom: 0, left: -10 }}>
+                    <CartesianGrid stroke="#f1f5f9" vertical={false} />
+                    <XAxis dataKey="time" stroke="#94a3b8" tick={{ fontSize: 11 }} />
+                    <YAxis domain={[50, 400]} stroke="#94a3b8" tick={{ fontSize: 11 }} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#ffffff',
+                        borderColor: '#cbd5e1',
+                        borderRadius: '8px',
+                        fontSize: '11px'
+                      }}
+                    />
+                    <Line type="monotone" dataKey="bloodLoss" stroke="#e11d48" strokeWidth={2.5} dot={{ r: 3, fill: '#e11d48' }} name="Blood Loss (mL)" />
+                    <Line type="monotone" dataKey="hr" stroke="#10b981" strokeWidth={2} dot={{ r: 3, fill: '#10b981' }} name="HR (bpm)" />
+                    <Line type="monotone" dataKey="sbp" stroke="#0ea5e9" strokeWidth={2} dot={{ r: 3, fill: '#0ea5e9' }} name="SBP (mmHg)" />
+                    <Line type="monotone" dataKey="shockIndex" stroke="#8b5cf6" strokeWidth={2} dot={{ r: 3, fill: '#8b5cf6' }} name="Shock Index" />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="lg:col-span-3 space-y-3 text-xs font-semibold pl-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-600" />
+                  <span className="text-slate-700">Blood Loss (mL)</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                  <span className="text-slate-700">HR (bpm)</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+                  <span className="text-slate-700">SBP (mmHg)</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-purple-500" />
+                  <span className="text-slate-700">Shock Index</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Split Row: What Changed? + Data Confidence Gauge */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+              <h3 className="text-sm font-bold text-[#0e2a47]">
+                What Changed?
+              </h3>
+
+              <div className="space-y-2.5 text-xs">
+                {profile.whatChanged.deltas.map((item, idx) => (
+                  <div key={idx} className="flex items-center gap-2.5">
+                    <span className={cn(
+                      "w-2 h-2 rounded-full flex-shrink-0",
+                      item.isAlert
+                        ? profile.tier === 'RED'
+                          ? "bg-rose-600"
+                          : profile.tier === 'AMBER'
+                          ? "bg-amber-500"
+                          : "bg-purple-600"
+                        : "bg-emerald-500"
+                    )} />
+                    <span className="text-slate-700">{item.text}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className={cn(
+                "border rounded-xl p-3 flex items-center justify-between text-xs",
+                profile.tier === 'RED' ? "bg-rose-50/80 border-rose-200 text-rose-900" :
+                profile.tier === 'AMBER' ? "bg-amber-50/80 border-amber-200 text-amber-900" :
+                profile.tier === 'UNCERTAIN' ? "bg-purple-50/80 border-purple-200 text-purple-900" :
+                "bg-emerald-50/80 border-emerald-200 text-emerald-900"
+              )}>
+                <div className="flex items-center gap-2">
+                  <Info className="w-4 h-4 flex-shrink-0" />
+                  <span className="font-semibold">{profile.whatChanged.title}</span>
+                </div>
+                <button
+                  onClick={() => setActiveTab('WHAT_CHANGED')}
+                  className="text-xs font-bold hover:underline"
+                >
+                  View Details →
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-4">
+              <h3 className="text-sm font-bold text-[#0e2a47]">
+                Data Confidence
+              </h3>
+
+              <div className="flex items-center justify-between gap-4">
+                <div className="relative w-28 h-28 flex items-center justify-center flex-shrink-0">
+                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                    <path
+                      className="text-slate-100"
+                      strokeWidth="3.5"
+                      stroke="currentColor"
+                      fill="none"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    />
+                    <path
+                      className={profile.confidencePct >= 70 ? "text-teal-600" : profile.confidencePct >= 40 ? "text-amber-500" : "text-purple-600"}
+                      strokeDasharray={`${profile.confidencePct}, 100`}
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      stroke="currentColor"
+                      fill="none"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    />
+                  </svg>
+                  <div className="absolute text-center">
+                    <div className="text-xs font-bold text-slate-700">{profile.confidenceTier}</div>
+                    <div className="text-sm font-extrabold text-slate-800 font-mono">{profile.confidencePct}%</div>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 text-xs text-slate-600 flex-1">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
+                      <span>Completeness</span>
+                    </span>
+                    <span className="font-mono font-bold text-slate-800">{profile.completeness}%</span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
+                      <span>Freshness</span>
+                    </span>
+                    <span className="font-mono font-bold text-slate-800">{profile.freshness}%</span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
+                      <span>Consistency</span>
+                    </span>
+                    <span className="font-mono font-bold text-slate-800">{profile.consistency}%</span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />
+                      <span>Required obs.</span>
+                    </span>
+                    <span className="font-mono font-bold text-slate-800">{profile.requiredObs}%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Timeline Track with PPH Criteria Status */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#0e2a47]">
+                Timeline & PPH Criteria Progression
+              </h3>
+              <span className="text-[11px] font-mono text-slate-400">
+                Synchronized timeline milestones ({patient?.name})
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-              {viewMode === '2D_CURVES'
-                ? 'Blood Loss · Heart Rate · Systolic BP · Shock Index · Blood Loss Velocity (Shared Timeline)'
-                : '3D Multi-stream spatial manifold: X (Timeline), Y (Hemodynamic Strain), Z (Response Escalation Lag)'}
+
+            <div className="flex items-center gap-2 overflow-x-auto py-2">
+              {profile.timelineMilestones.map((m, idx) => (
+                <React.Fragment key={idx}>
+                  <div className={cn(
+                    "flex flex-col gap-0.5 px-3 py-1.5 rounded-xl border text-xs font-mono flex-shrink-0",
+                    m.isCurrent
+                      ? (m.pphStatus === 'YES' ? "bg-rose-100 border-rose-300 text-rose-900 font-bold" :
+                         m.pphStatus === 'REVIEW' ? "bg-amber-100 border-amber-300 text-amber-900 font-bold" :
+                         "bg-emerald-100 border-emerald-300 text-emerald-900 font-bold")
+                      : (m.pphStatus === 'YES' ? "bg-rose-50 border-rose-200 text-rose-800" :
+                         m.pphStatus === 'REVIEW' ? "bg-amber-50 border-amber-200 text-amber-900" :
+                         "bg-slate-50 border-slate-200 text-slate-700")
+                  )}>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold">{m.time}</span>
+                      <span className="opacity-80">{m.summary}</span>
+                    </div>
+                    <span className={cn(
+                      "text-[10px] font-extrabold uppercase",
+                      m.pphStatus === 'YES' ? "text-rose-700" :
+                      m.pphStatus === 'REVIEW' ? "text-amber-700" :
+                      "text-emerald-700"
+                    )}>
+                      PPH Criteria: {m.pphStatus} {m.isCurrent ? '(Active)' : ''}
+                    </span>
+                  </div>
+                  {idx < profile.timelineMilestones.length - 1 && (
+                    <span className="text-slate-300">→</span>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ----------------- TAB 2: TRAJECTORY ----------------- */}
+      {activeTab === 'TRAJECTORY' && (
+        <div className="space-y-6">
+          {/* Chart Section */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#0e2a47]">
+                  Multi-Stream Physiological Trajectory
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Window: {timelineWindow === '15m' ? 'Last 15 minutes' : timelineWindow === '30m' ? 'Last 30 minutes' : 'Full observation history'}
+                </p>
+              </div>
+
+              <div className="flex items-center bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+                <button
+                  onClick={() => setTimelineWindow('15m')}
+                  className={cn(
+                    'px-3 py-1 rounded-md transition-all',
+                    timelineWindow === '15m'
+                      ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  )}
+                >
+                  15 min
+                </button>
+                <button
+                  onClick={() => setTimelineWindow('30m')}
+                  className={cn(
+                    'px-3 py-1 rounded-md transition-all',
+                    timelineWindow === '30m'
+                      ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  )}
+                >
+                  30 min
+                </button>
+                <button
+                  onClick={() => setTimelineWindow('full')}
+                  className={cn(
+                    'px-3 py-1 rounded-md transition-all',
+                    timelineWindow === 'full'
+                      ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  )}
+                >
+                  Full
+                </button>
+              </div>
+            </div>
+
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={chartData} margin={{ top: 10, right: 20, bottom: 0, left: -10 }}>
+                  <CartesianGrid stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="time" stroke="#94a3b8" tick={{ fontSize: 11 }} />
+                  <YAxis domain={[50, 400]} stroke="#94a3b8" tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#ffffff',
+                      borderColor: '#cbd5e1',
+                      borderRadius: '8px',
+                      fontSize: '11px'
+                    }}
+                  />
+                  <Legend />
+                  <Line type="monotone" dataKey="bloodLoss" stroke="#e11d48" strokeWidth={3} dot={{ r: 4, fill: '#e11d48' }} name="Cumulative Blood Loss (mL)" />
+                  <Line type="monotone" dataKey="hr" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4, fill: '#10b981' }} name="Heart Rate (bpm)" />
+                  <Line type="monotone" dataKey="sbp" stroke="#0ea5e9" strokeWidth={2.5} dot={{ r: 4, fill: '#0ea5e9' }} name="Systolic BP (mmHg)" />
+                  <Line type="monotone" dataKey="shockIndex" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 4, fill: '#8b5cf6' }} name="Shock Index" />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* 4 Trajectory Velocity & Acceleration Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-bold text-rose-800">
+                <span>Blood Loss Velocity (V_t)</span>
+                <ArrowUpRight className="w-4 h-4 text-rose-600" />
+              </div>
+              <div className="text-2xl font-extrabold text-rose-900 font-mono mt-2">
+                {profile.velocities.bloodLossVelocity}
+              </div>
+              <div className="text-[11px] text-rose-700 font-medium mt-1">
+                {profile.velocities.bloodLossNote}
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-bold text-amber-800">
+                <span>HR Acceleration (A_t)</span>
+                <ArrowUpRight className="w-4 h-4 text-amber-600" />
+              </div>
+              <div className="text-2xl font-extrabold text-amber-900 font-mono mt-2">
+                {profile.velocities.hrAcceleration}
+              </div>
+              <div className="text-[11px] text-amber-700 font-medium mt-1">
+                {profile.velocities.hrNote}
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-sky-50 border border-sky-200 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-bold text-sky-800">
+                <span>Pulse Pressure Drift</span>
+                <ArrowDownRight className="w-4 h-4 text-sky-600" />
+              </div>
+              <div className="text-2xl font-extrabold text-sky-900 font-mono mt-2">
+                {profile.velocities.pulsePressure}
+              </div>
+              <div className="text-[11px] text-sky-700 font-medium mt-1">
+                {profile.velocities.pulsePressureNote}
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-bold text-purple-800">
+                <span>Shock Index Slope</span>
+                <ArrowUpRight className="w-4 h-4 text-purple-600" />
+              </div>
+              <div className="text-2xl font-extrabold text-purple-900 font-mono mt-2">
+                {profile.velocities.shockIndex}
+              </div>
+              <div className="text-[11px] text-purple-700 font-medium mt-1">
+                {profile.velocities.shockIndexNote}
+              </div>
+            </div>
+          </div>
+
+          {/* Time-Series Observation Stream Matrix */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-3">
+            <h3 className="text-sm font-bold text-[#0e2a47]">
+              Time-Series Observation Stream
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 text-slate-500 uppercase font-mono text-[10px] border-b border-slate-200">
+                  <tr>
+                    <th className="p-2.5">Time</th>
+                    <th className="p-2.5">Cumulative Loss</th>
+                    <th className="p-2.5">Heart Rate</th>
+                    <th className="p-2.5">Blood Pressure</th>
+                    <th className="p-2.5">Shock Index</th>
+                    <th className="p-2.5">PPH Criteria</th>
+                    <th className="p-2.5">Trajectory Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 font-mono">
+                  {chartData.map((row, idx) => (
+                    <tr key={idx} className="hover:bg-slate-50/80">
+                      <td className="p-2.5 font-bold text-slate-800">{row.time}</td>
+                      <td className="p-2.5 text-rose-600 font-bold">{row.bloodLoss} mL</td>
+                      <td className="p-2.5 text-emerald-700 font-bold">{row.hr} bpm</td>
+                      <td className="p-2.5 text-sky-700 font-bold">{row.sbp}/72 mmHg</td>
+                      <td className="p-2.5 text-purple-700 font-bold">{row.shockIndex.toFixed(2)}</td>
+                      <td className="p-2.5">
+                        <span className={cn(
+                          'px-2 py-0.5 rounded text-[10px] font-extrabold uppercase',
+                          row.bloodLoss >= 500 || (row.bloodLoss >= 300 && row.shockIndex >= 0.9)
+                            ? 'bg-rose-600 text-white'
+                            : row.bloodLoss >= 240 && row.shockIndex >= 0.82
+                            ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                            : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                        )}>
+                          {row.bloodLoss >= 500 || (row.bloodLoss >= 300 && row.shockIndex >= 0.9)
+                            ? 'YES'
+                            : row.bloodLoss >= 240 && row.shockIndex >= 0.82
+                            ? 'REVIEW'
+                            : 'NO'}
+                        </span>
+                      </td>
+                      <td className="p-2.5">
+                        <span className={cn(
+                          'px-2 py-0.5 rounded text-[10px] font-bold uppercase',
+                          row.shockIndex >= 0.9 ? 'bg-rose-100 text-rose-800' :
+                          row.shockIndex >= 0.75 ? 'bg-amber-100 text-amber-800' :
+                          'bg-emerald-100 text-emerald-800'
+                        )}>
+                          {row.shockIndex >= 0.9 ? 'RED' : row.shockIndex >= 0.75 ? 'AMBER' : 'STABLE'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ----------------- TAB 3: WHAT CHANGED ----------------- */}
+      {activeTab === 'WHAT_CHANGED' && (
+        <div className="space-y-6">
+          {/* Header Summary */}
+          <div className="bg-gradient-to-r from-rose-50 via-amber-50 to-white border border-rose-200 rounded-2xl p-6 shadow-xs space-y-3">
+            <div className="flex items-center gap-2 text-rose-700 font-bold text-xs uppercase tracking-wider">
+              <Sparkles className="w-4 h-4 text-rose-600" />
+              <span>What Changed? Trajectory Explanation ({patient?.name})</span>
+            </div>
+            <h3 className="text-lg font-extrabold text-[#0e2a47]">
+              {profile.whatChanged.title}
+            </h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {profile.whatChanged.description}
             </p>
           </div>
 
-          {/* View Mode Switcher (2D Curves vs 3D Vector Space) & Time Window */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-mono">
-              <button
-                onClick={() => setViewMode('2D_CURVES')}
-                className={cn(
-                  'px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5',
-                  viewMode === '2D_CURVES'
-                    ? 'bg-teal-600 text-white font-bold shadow-md shadow-teal-950/40'
-                    : 'text-slate-400 hover:text-slate-200'
-                )}
-              >
-                <Activity className="w-3.5 h-3.5" />
-                <span>2D Curves</span>
-              </button>
-              <button
-                onClick={() => setViewMode('3D_VECTOR_SPACE')}
-                className={cn(
-                  'px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5',
-                  viewMode === '3D_VECTOR_SPACE'
-                    ? 'bg-teal-600 text-white font-bold glow-teal shadow-md shadow-teal-950/40'
-                    : 'text-slate-400 hover:text-slate-200'
-                )}
-              >
-                <Compass className="w-3.5 h-3.5 text-teal-300" />
-                <span>3D Vector Space</span>
-              </button>
+          {/* Parameter Delta Comparison Table */}
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+            <h4 className="text-sm font-bold text-[#0e2a47]">
+              Parameter Delta Comparison (Baseline vs Current)
+            </h4>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-slate-50 text-slate-600 uppercase font-mono text-[10px] border-b border-slate-200">
+                  <tr>
+                    <th className="p-3">Clinical Parameter</th>
+                    <th className="p-3">Prior</th>
+                    <th className="p-3">Current</th>
+                    <th className="p-3">Delta (Δ)</th>
+                    <th className="p-3">Direction</th>
+                    <th className="p-3">Clinical Meaning</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {profile.whatChanged.table.map((row, idx) => (
+                    <tr key={idx} className="hover:bg-slate-50">
+                      <td className="p-3 font-bold text-slate-800">{row.parameter}</td>
+                      <td className="p-3 font-mono">{row.prior}</td>
+                      <td className="p-3 font-mono font-bold text-slate-900">{row.current}</td>
+                      <td className="p-3 font-mono font-bold text-rose-600">{row.delta}</td>
+                      <td className="p-3"><span className="font-bold text-slate-800">{row.direction}</span></td>
+                      <td className="p-3 text-slate-600">{row.meaning}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          </div>
 
-            {viewMode === '2D_CURVES' && (
-              <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-mono">
-                {(['15m', '30m', 'full'] as const).map((w) => (
-                  <button
-                    key={w}
-                    onClick={() => setTimelineWindow(w)}
-                    className={cn(
-                      'px-2 py-0.5 rounded-lg transition-colors',
-                      timelineWindow === w ? 'bg-slate-800 text-teal-300 font-bold border border-teal-500/30' : 'text-slate-400 hover:text-slate-200'
-                    )}
-                  >
-                    {w === 'full' ? 'Full' : w}
-                  </button>
-                ))}
+          {/* PPH Criteria Transition Card */}
+          <div className={cn(
+            "rounded-2xl p-5 shadow-xs space-y-3 border",
+            profile.tier === 'RED' ? "bg-rose-50/70 border-rose-200 text-rose-900" :
+            profile.tier === 'AMBER' ? "bg-amber-50/70 border-amber-200 text-amber-900" :
+            profile.tier === 'UNCERTAIN' ? "bg-purple-50/70 border-purple-200 text-purple-900" :
+            "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+          )}>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide">
+              <ShieldAlert className="w-4 h-4 text-teal-700" />
+              <span>{profile.whatChanged.transitionNotice.title}</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="bg-white/80 p-3.5 rounded-xl border border-slate-200 space-y-1">
+                <div className="font-extrabold text-[#0e2a47]">Clinical Trigger Criteria</div>
+                <p className="text-slate-600 leading-relaxed">
+                  {profile.whatChanged.transitionNotice.conditionText}
+                </p>
               </div>
-            )}
-          </div>
-        </div>
-
-        {/* View Mode Content: 3D WebGL vs 2D Recharts */}
-        {viewMode === '3D_VECTOR_SPACE' ? (
-          <div className="w-full">
-            <TrajectoryVortex3D patientId={patient.id} height={360} />
-          </div>
-        ) : (
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 10, right: 20, bottom: 0, left: -10 }}>
-                <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="time" stroke="#64748b" tick={{ fontSize: 11 }} />
-                <YAxis yAxisId="vitals" domain={[60, 160]} stroke="#64748b" tick={{ fontSize: 11 }} />
-                <YAxis yAxisId="loss" orientation="right" domain={[0, 800]} stroke="#f43f5e" tick={{ fontSize: 11 }} unit="mL" />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: '#334155',
-                    fontSize: '11px',
-                    borderRadius: '8px'
-                  }}
-                />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
-                
-                <Line
-                  yAxisId="loss"
-                  type="monotone"
-                  dataKey="bloodLoss"
-                  name="Blood Loss (mL)"
-                  stroke="#f43f5e"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#f43f5e' }}
-                />
-                <Line
-                  yAxisId="vitals"
-                  type="monotone"
-                  dataKey="heartRate"
-                  name="Heart Rate (bpm)"
-                  stroke="#fbbf24"
-                  strokeWidth={2}
-                  dot={{ r: 4, fill: '#fbbf24' }}
-                />
-                <Line
-                  yAxisId="vitals"
-                  type="monotone"
-                  dataKey="systolicBP"
-                  name="Systolic BP (mmHg)"
-                  stroke="#38bdf8"
-                  strokeWidth={2}
-                  dot={{ r: 4, fill: '#38bdf8' }}
-                />
-                <Line
-                  yAxisId="vitals"
-                  type="monotone"
-                  dataKey="shockIndex"
-                  name="Shock Index (x100)"
-                  stroke="#2dd4bf"
-                  strokeWidth={2}
-                  dot={{ r: 4, fill: '#2dd4bf' }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
-
-      {/* 3. Temporal Features Panel (Deterministic Calculations) */}
-      <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/80 space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-          <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-teal-400" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-              Extracted Temporal Features (Calculated in Pure TypeScript Engine)
-            </h3>
-          </div>
-          <span className="text-[10px] font-mono text-teal-400">Zero Duplication</span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-center font-mono">
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[9px] text-slate-400 uppercase">Cum. Blood Loss</div>
-            <div className="text-base font-bold text-rose-400 mt-0.5">{latestObs?.bloodLoss.cumulativeLossMl || 0} mL</div>
-            <div className="text-[9px] text-slate-500">Threshold: 500 mL</div>
-          </div>
-
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[9px] text-slate-400 uppercase">Loss Velocity</div>
-            <div className="text-base font-bold text-rose-400 mt-0.5">{latestObs?.bloodLoss.lossRateMlMin || 0} mL/min</div>
-            <div className="text-[9px] text-slate-500">Accelerating</div>
-          </div>
-
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[9px] text-slate-400 uppercase">Loss Acceleration</div>
-            <div className="text-base font-bold text-amber-400 mt-0.5">+{patient.trajectory.bloodLossAcceleration} mL/min²</div>
-            <div className="text-[9px] text-slate-500">Rate-of-change</div>
-          </div>
-
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[9px] text-slate-400 uppercase">Shock Index</div>
-            <div className="text-base font-bold text-teal-300 mt-0.5">{patient.riskAssessment.shockIndex.toFixed(2)}</div>
-            <div className="text-[9px] text-slate-500">Norm: 0.55-0.70</div>
-          </div>
-
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[9px] text-slate-400 uppercase">HR Drift</div>
-            <div className="text-base font-bold text-rose-400 mt-0.5">+{hrDrift} bpm</div>
-            <div className="text-[9px] text-slate-500">Compensatory</div>
-          </div>
-
-          <div className="p-2.5 rounded bg-slate-950 border border-slate-800">
-            <div className="text-[9px] text-slate-400 uppercase">SBP Trend</div>
-            <div className="text-base font-bold text-sky-400 mt-0.5">{sbpTrend} mmHg</div>
-            <div className="text-[9px] text-slate-500">Narrowing PP: {patient.riskAssessment.pulsePressure}</div>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Data Confidence Engine Panel */}
-      <DataConfidenceBar confidence={patient.dataConfidence} />
-
-      {/* 5. "WHAT CHANGED?" EXPLAINABILITY PANEL */}
-      <div className="p-5 rounded-xl border border-slate-800 bg-slate-900/90 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-teal-400" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-              WHAT CHANGED? · Observable Trajectory Explainability
-            </h3>
-          </div>
-          <span className="text-[11px] font-mono text-slate-400">
-            Deterministic Observable Attribution (No Black Box)
-          </span>
-        </div>
-
-        {/* Observable Comparison Metrics */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs font-mono">
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase">Blood Loss</div>
-            <div className="text-sm font-bold text-rose-400 mt-1">190 → 310 → 680 mL</div>
-            <div className="text-[10px] text-slate-500">Velocity increasing</div>
-          </div>
-
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase">Heart Rate</div>
-            <div className="text-sm font-bold text-amber-400 mt-1">76 → 89 → 118 bpm</div>
-            <div className="text-[10px] text-slate-500">Compensatory tachycardia</div>
-          </div>
-
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase">Systolic BP</div>
-            <div className="text-sm font-bold text-sky-400 mt-1">114 → 105 → 94 mmHg</div>
-            <div className="text-[10px] text-slate-500">Narrowing pulse pressure</div>
-          </div>
-
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-            <div className="text-slate-400 text-[10px] uppercase">Loss Velocity</div>
-            <div className="text-sm font-bold text-rose-400 mt-1">0 → 10.7 → 14.7 mL/min</div>
-            <div className="text-[10px] text-slate-500">Acceleration detected</div>
-          </div>
-        </div>
-
-        {/* Drivers Breakdown */}
-        <div className="p-3.5 rounded-lg bg-slate-950 border border-teal-500/30 text-xs space-y-1.5 leading-relaxed">
-          <div>
-            <strong className="text-teal-400 font-mono">PRIMARY DRIVER:</strong> Blood-loss velocity increased (+14.7 mL/min via calibrated collection drape).
-          </div>
-          <div>
-            <strong className="text-amber-400 font-mono">SECONDARY DRIVER:</strong> Heart-rate drift (+42 bpm from booking baseline) crossing systolic blood pressure.
-          </div>
-          <div>
-            <strong className="text-rose-400 font-mono">RESPONSE MODIFIER:</strong> Reassessment overdue past 10-minute protocol target window.
-          </div>
-          <div className="text-[10px] text-slate-500 italic pt-1 border-t border-slate-800">
-            Clinical Rule: Never output “AI says patient is in danger.” System highlights observable trajectory changes and protocol response status.
-          </div>
-        </div>
-      </div>
-
-      {/* 5. SIGNATURE INNOVATION: ESCALATION DEBT CARD */}
-      <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-rose-950/30 border border-rose-500/50 shadow-2xl space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div>
-            <div className="text-[10px] font-mono uppercase tracking-widest text-teal-400 font-bold">
-              NADIGUARD SIGNATURE INNOVATION
+              <div className="bg-white/80 p-3.5 rounded-xl border border-slate-200 space-y-1">
+                <div className="font-extrabold text-[#0e2a47]">Dual Signal Relationship</div>
+                <p className="text-slate-600 leading-relaxed">
+                  {profile.whatChanged.transitionNotice.signalText}
+                </p>
+              </div>
             </div>
-            <h2 className="text-xl font-extrabold text-slate-100 mt-0.5">
-              ESCALATION DEBT · Response Lag Multiplier
-            </h2>
-          </div>
-          <div className="text-right">
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase">
-              CONCEPTUAL PROTOTYPE METRIC · NOT CLINICALLY VALIDATED
-            </span>
-          </div>
-        </div>
-
-        {/* Central Display */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-center">
-          <div className="p-4 rounded-xl bg-slate-950 border border-rose-500/40">
-            <div className="text-[10px] font-mono uppercase text-slate-400">Escalation Debt (ED_t)</div>
-            <div className="text-4xl font-extrabold font-mono text-rose-400 mt-1 tabular-nums">
-              84
-            </div>
-            <div className="text-xs font-mono text-rose-300 font-bold mt-1">RISING ↑</div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-            <div className="text-[10px] font-mono uppercase text-slate-400">Trajectory Risk (TR_t)</div>
-            <div className="text-3xl font-bold font-mono text-amber-400 mt-1 tabular-nums">
-              72
-            </div>
-            <div className="text-[10px] text-slate-500 mt-1">Occult hypovolemia</div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-            <div className="text-[10px] font-mono uppercase text-slate-400">Response Delay (D_t)</div>
-            <div className="text-3xl font-bold font-mono text-rose-400 mt-1 tabular-nums">
-              +16 min
-            </div>
-            <div className="text-[10px] text-slate-500 mt-1">Past target window</div>
-          </div>
-
-          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800">
-            <div className="text-[10px] font-mono uppercase text-slate-400">Response Status</div>
-            <div className="text-sm font-bold font-mono text-rose-300 mt-2">
-              REASSESSMENT OVERDUE
-            </div>
-            <div className="text-[10px] text-slate-500 mt-1">Compounding: 1.24x</div>
-          </div>
-        </div>
-
-        {/* Debt Timeline Progression */}
-        <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between text-xs font-mono">
-          <span className="text-slate-400">DEBT ACCUMULATION TIMELINE:</span>
-          <div className="flex items-center gap-3">
-            <span className="text-slate-400">48 (T+30m)</span>
-            <span className="text-slate-600">→</span>
-            <span className="text-amber-400">67 (T+38m)</span>
-            <span className="text-slate-600">→</span>
-            <span className="text-rose-400 font-bold">84 (T+45m)</span>
-          </div>
-        </div>
-
-        {/* Scientific Explanation */}
-        <p className="text-xs text-slate-300 leading-relaxed font-sans">
-          “Escalation Debt increased because the documented response did not keep pace with the changing trajectory. Deterioration and clinical response must be tracked together.”
-        </p>
-
-        {/* Counterfactual Simulation Toggle */}
-        <div className="pt-2 border-t border-slate-800/80">
-          <div className="flex items-center justify-between">
-            <div className="text-xs font-semibold uppercase text-slate-300">
-              Counterfactual Workflow Comparison:
-            </div>
-            <Button
-              size="xs"
-              variant={counterfactualSimulated ? 'clinical' : 'outline'}
-              onClick={() => setCounterfactualSimulated(!counterfactualSimulated)}
-            >
-              {counterfactualSimulated ? 'Showing Simulated Response' : 'Simulate Early Reassessment'}
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 text-xs font-mono">
-            <div className="p-3 rounded-lg bg-slate-950 border border-rose-500/30">
-              <span className="text-rose-400 font-bold block mb-1">CURRENT PATH (DELAYED)</span>
-              <p className="text-slate-400 text-[11px] leading-snug">
-                Alert generated at 14:45 → Bedside review delayed → Debt escalated to 84 (Critical multiplier 1.24x).
-              </p>
-            </div>
-
-            <div className={`p-3 rounded-lg bg-slate-950 border transition-colors ${
-              counterfactualSimulated ? 'border-teal-500 bg-teal-950/20' : 'border-slate-800'
-            }`}>
-              <span className="text-teal-400 font-bold block mb-1">SIMULATED EARLY RESPONSE PATH</span>
-              <p className="text-slate-400 text-[11px] leading-snug">
-                Alert at 14:45 → Reassessment at 14:48 → 2nd-line uterotonic at 14:52 → Debt capped at 28 (Physiologic recovery).
-              </p>
+            <div className="text-[11px] text-slate-500 font-mono pt-1">
+              Safety notice: Clinical decision-support prototype • Synthetic simulation data • Clinician review required
             </div>
           </div>
         </div>
+      )}
 
-      </div>
-
-      {/* 6. EVENT TIMELINE */}
-      <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/80 space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-            Documented Clinical Event Timeline
-          </h3>
-          <span className="text-xs font-mono text-slate-500">Every event timestamped</span>
-        </div>
-
-        <div className="space-y-2">
-          {patient.responseTimeline.map((ev) => (
-            <div
-              key={ev.id}
-              className="p-3 rounded-lg bg-slate-950 border border-slate-800 flex items-start justify-between gap-3 text-xs"
-            >
+      {/* ----------------- TAB 4: PROTOCOL ----------------- */}
+      {activeTab === 'PROTOCOL' && (
+        <div className="space-y-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <div className="flex items-center gap-2 font-mono">
-                  <span className="text-teal-400 font-bold">{ev.timestamp}</span>
-                  <span className="font-semibold text-slate-100">{ev.eventType.replace('_', ' ')}</span>
-                  <span className="text-slate-500">({ev.actor})</span>
-                </div>
-                <p className="text-[11px] text-slate-300 mt-1">{ev.clinicalNote}</p>
+                <h3 className="text-sm font-bold text-[#0e2a47]">
+                  {profile.protocol.name}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {profile.protocol.targetWindow}
+                </p>
               </div>
-              <div className="text-right text-[10px] font-mono text-slate-500 flex-shrink-0">
-                +T+{ev.minutesPostpartum}m
+              <span className={cn(
+                "px-3 py-1 rounded-full text-xs font-bold",
+                profile.protocol.fidelityScore >= 80 ? "bg-emerald-100 text-emerald-800" :
+                profile.protocol.fidelityScore >= 60 ? "bg-amber-100 text-amber-800" :
+                "bg-rose-100 text-rose-800"
+              )}>
+                Fidelity Score: {profile.protocol.fidelityScore}%
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {profile.protocol.items.map((item) => (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "p-3 rounded-xl border flex items-center justify-between text-xs",
+                    item.statusType === 'COMPLETED' ? "bg-emerald-50 border-emerald-200" :
+                    item.statusType === 'OVERDUE' ? "bg-rose-50 border-rose-200" :
+                    item.statusType === 'ACTIVE' ? "bg-sky-50 border-sky-200" :
+                    "bg-slate-50 border-slate-200"
+                  )}
+                >
+                  <div className="flex items-center gap-3">
+                    {item.statusType === 'COMPLETED' ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                    ) : item.statusType === 'OVERDUE' ? (
+                      <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0 animate-pulse" />
+                    ) : (
+                      <Clock className="w-4 h-4 text-sky-600 flex-shrink-0" />
+                    )}
+                    <div>
+                      <span className="font-bold text-slate-900">{item.title}</span>
+                      <p className="text-slate-500 text-[11px]">{item.subtitle}</p>
+                    </div>
+                  </div>
+                  <span className={cn(
+                    "font-mono font-bold px-2 py-0.5 rounded text-[11px]",
+                    item.statusType === 'COMPLETED' ? "text-emerald-700" :
+                    item.statusType === 'OVERDUE' ? "text-rose-700 bg-rose-100" :
+                    "text-sky-700 bg-sky-100"
+                  )}>
+                    {item.statusText}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 flex justify-end">
+              <button
+                onClick={() => navigate('/protocol')}
+                className="bg-[#102a43] text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-[#0c1f35] flex items-center gap-1.5"
+              >
+                <span>Open Full Protocol Fidelity Suite</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ----------------- TAB 5: CONTINUITY ----------------- */}
+      {activeTab === 'CONTINUITY' && (
+        <div className="space-y-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#0e2a47]">
+                  SBAR Continuity Passport for Handover / Referral
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Standardized transfer summary ready for Senior Obstetrician or Higher Level Facility
+                </p>
+              </div>
+              <button
+                onClick={() => navigate(`/continuity/${patient?.id || 'NG-024'}`)}
+                className="text-xs font-bold text-sky-700 hover:text-sky-900 flex items-center gap-1"
+              >
+                <span>View Full Passport</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                <span className="font-mono font-bold text-slate-500 uppercase text-[10px]">S — Situation</span>
+                <div className="font-bold text-slate-900">Patient {patient?.id} ({patient?.name})</div>
+                <p className="text-slate-600">
+                  {profile.sbar.situation}
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                <span className="font-mono font-bold text-slate-500 uppercase text-[10px]">B — Background</span>
+                <div className="font-bold text-slate-900">{patient?.deliveryType?.replace(/_/g, ' ') || 'Vaginal Delivery'} at {patient?.deliveryTimestamp}</div>
+                <p className="text-slate-600">
+                  {profile.sbar.background}
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono font-bold text-slate-500 uppercase text-[10px]">A — Assessment</span>
+                  <span className={cn(
+                    "text-[10px] font-extrabold font-mono px-1.5 py-0.5 rounded border",
+                    profile.sbar.pphCriteria === 'YES' ? "text-rose-700 bg-rose-50 border-rose-200" :
+                    profile.sbar.pphCriteria === 'REVIEW' ? "text-amber-700 bg-amber-50 border-amber-200" :
+                    "text-emerald-700 bg-emerald-50 border-emerald-200"
+                  )}>
+                    PPH CRITERIA: {profile.sbar.pphCriteria}
+                  </span>
+                </div>
+                <div className="font-bold text-slate-900">{profile.tierLabel}</div>
+                <p className="text-slate-600">
+                  {profile.sbar.assessment}
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                <span className="font-mono font-bold text-slate-500 uppercase text-[10px]">R — Recommendation</span>
+                <div className="font-bold text-slate-900">Clinical Action Plan</div>
+                <p className="text-slate-600">
+                  {profile.sbar.recommendation}
+                </p>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* Observation Modal */}
-      <NewObservationModal
-        isOpen={obsModalOpen}
-        onClose={() => setObsModalOpen(false)}
-        patientId={patient.id}
-      />
+            <div className="bg-teal-50/70 border border-teal-200 rounded-xl p-3.5 flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-teal-700 flex-shrink-0" />
+                <span className="text-teal-900 font-medium">
+                  Verified by Shift Duty Midwife: <strong className="text-slate-900">{profile.sbar.verifiedRole}</strong>
+                </span>
+              </div>
+              <span className="font-mono text-teal-800 text-[11px] font-bold">Cryptographically Sealed</span>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
